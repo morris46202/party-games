@@ -4,7 +4,7 @@
 
 - 更新線上版時，把 `index.html` 裡的 `?v=` 數字加一，手機才不會用到舊的暫存檔
 - 本機預覽：`python -m http.server 5180`，再開 http://localhost:5180
-- `js/scenery.js`：天空、遠山、雲、草地、樹、轉場筆觸
+- `js/scenery.js`：天空、太陽、遠山、雲、草地、樹、轉場筆觸
 - `js/animals.js`：動物與鳥類的外形、大小、走路、飛行與受驚逃跑
 - `js/legends.js`：選單的飛龍、孫悟空、貓頭鷹與流星
 - `js/effects.js`：點擊角色後的四種轉場特效

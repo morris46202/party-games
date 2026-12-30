@@ -20,14 +20,14 @@
   const tex = { sign: R.image(P.paintHomeSign()), work: R.image(P.paintWorkSign()), rope: R.image(P.paintRope()), glyphs: R.image(P.paintGlyphs()) };
   const dot = c => { const e = document.createElement('canvas'); e.width = e.height = 1; const g = e.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 1, 1); return R.image(e); };
 
-  let aspect = 0, quality = 1, L = {}, landZ = [], cuts = [];
+  let sun, aspect = 0, quality = 1, L = {}, landZ = [], cuts = [];
   function resize() {
     const w = innerWidth, h = innerHeight; if (!w || !h) return;
     const dpr = Math.min(devicePixelRatio || 1, 2), cap = Math.sqrt(2.3e6 / (w * h * dpr * dpr)), k = dpr * Math.min(1, cap) * quality;
     R.resize(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)));
     const a = w / h;
     if (Math.abs(a - aspect) > .02) {
-      aspect = a;
+      aspect = a; sun = new P.Sun(a);
       const land = P.buildLand(a); landZ = land.map(s => s[2]);
       const set = (k, v) => { L[k] = R.layer(P.pack(v), L[k]); };
       set('land', land); set('sky', P.buildSky(a, P.SKY, 3)); set('mountain', P.buildMountain(a)); set('clouds', P.buildClouds(a));
@@ -129,7 +129,8 @@
   }
   function drawHome(cam, wipe, rush, fill) {
     R.begin(cam, time, P.SKY, P.LAND);
-    R.strokes(L.sky); R.strokes(L.mountain); R.strokes(L.clouds, 1, { drift: time * (calm.matches ? 4 : 13) });
+    R.strokes(L.sky); room(sun.count); sun.write(buf, -time * (calm.matches ? .08 : .5)); R.strokes(R.dynamic(buf, sun.count), 2); // 太陽約 12 秒轉一圈
+    R.strokes(L.mountain); R.strokes(L.clouds, 1, { drift: time * (calm.matches ? 4 : 13) });
     let from = 0;
     for (const h of byDepth()) { // 鳥獸依遠近穿插在草地與樹木之間，一定在山和雲的前面
       const to = landIndex(h.z); R.strokes(L.land, 0, { from, to }); from = to;

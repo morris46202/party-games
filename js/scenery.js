@@ -22,6 +22,29 @@
     return out;
   };
 
+  // 太陽：光暈、長短相間的光芒、漩渦狀的圓面，每一筆都記成極座標，轉動時整顆一起轉
+  P.Sun = class {
+    constructor(aspect) {
+      const r = P.rng(88), tall = aspect < .9, D = 890, R = (tall ? .075 : .115) / P.FOCAL * D, list = this.list = [];
+      this.x = (tall ? .24 : .6 * aspect) / P.FOCAL * D; this.y = (tall ? .57 : .78) / P.FOCAL * D + P.EYE; this.z = D;
+      const add = (rad, a, L, W, turn, c, clear = 0) => list.push({ rad: rad * R, a, L: L * R, W: W * R, turn, tex: r() * 4 | 0, clear, seed: r(), c: jitter(c, r, .05) });
+      for (let i = 0; i < 150; i++) { const q = Math.sqrt(r()); add(q * 2.3, r() * 6.283, .5, .17, 1.57, hex(q < .6 ? '#ffe9a0' : '#fbe0b0'), .6 + q * .3); }
+      for (let i = 0; i < 16; i++) { // 光芒：根粗尾細，微微彎向同一邊
+        const long = i % 2 === 0, end = long ? 2.15 : 1.65, n = long ? 9 : 6;
+        for (let k = 0; k < n; k++) for (const s of [-1, 0, 1]) {
+          const t = k / (n - 1), rad = 1.08 + (end - 1.08) * t, w = .15 * (1 - t * .85);
+          add(rad, i / 16 * 6.283 + t * .16 + s * w * .75 / rad, .19, .06 * (1.25 - t * .7), .2, hex(s < 0 ? '#ffe37a' : s ? '#e8821e' : long ? '#ffb52e' : '#f79a26'));
+        }
+      }
+      for (let i = 0; i < 260; i++) { const q = Math.sqrt(1 - i / 260) * .97, a = i * 2.39996, arm = Math.sin(a * 2 - q * 8); add(q, a, .16 + q * .07, .06, 1.25, hex(q > .86 ? '#f0951f' : arm > .3 ? '#fff2ad' : arm > -.35 ? '#ffd23f' : '#f7ac2a')); }
+    }
+    get count() { return this.list.length; }
+    write(buf, turn) {
+      let at = 0;
+      for (const s of this.list) { const a = s.a + turn; buf.set([this.x, this.y, this.z, Math.cos(a) * s.rad, Math.sin(a) * s.rad, s.L, s.W, a + s.turn, s.tex, s.clear, s.seed, ...s.c], at); at += P.STRIDE; }
+    }
+  };
+
   // 遠山：平頂雪峰，旁邊帶一座小尖峰，山腳融進地平線的霧氣
   P.buildMountain = aspect => {
     const r = P.rng(63), out = [], D = 880, hw = aspect / P.FOCAL;
