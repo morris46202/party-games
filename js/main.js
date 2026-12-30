@@ -32,9 +32,9 @@
       const set = (k, v) => { L[k] = R.layer(P.pack(v), L[k]); };
       set('land', land); set('sky', P.buildSky(a, P.SKY, 3)); set('mountain', P.buildMountain(a)); set('clouds', P.buildClouds(a));
       set('high', P.buildSky(a, P.HIGH, 8)); set('deck', P.buildDeck(a)); set('wipe', P.buildWipe(a));
-      const d = P.buildDrift(a); cuts = d.cuts; set('drift', d.out); arrange();
+      const d = P.buildDrift(a); cuts = d.cuts; set('drift', d.out); arrange(); if (play) play.layout(a);
     }
-    placeButton();
+    placeButton(); if (play) play.place();
   }
 
   // 告示牌大小：手機上佔寬度的七成，電腦上不超過畫面高度的一半
@@ -47,7 +47,7 @@
   // 選單：招牌掛在上方中間，角色圍在四周。座標 x 為 ±長寬比、y 為 ±1，s 是角色每單位的大小
   const legends = { dragon: new P.Legend('dragon', 0), wukong: new P.Legend('wukong', .4), owl: new P.Legend('owl', .8) }, cast = Object.values(legends);
   let meteor, board;
-  const GAMES = { wukong: '遊戲一', owl: '遊戲二', dragon: '遊戲三', meteor: '遊戲四' }, nav = $('games'), picks = [...nav.querySelectorAll('button')];
+  const GAMES = { wukong: '三打白骨精', owl: '遊戲二', dragon: '遊戲三', meteor: '遊戲四' }, nav = $('games'), picks = [...nav.querySelectorAll('button')];
   const frameOn = (b, x, y, w, h) => Object.assign(b.style, { left: ((x - w) / aspect + 1) / 2 * innerWidth + 'px', top: (1 - y - h) / 2 * innerHeight + 'px', width: w / aspect * innerWidth + 'px', height: h * innerHeight + 'px' });
   function arrange() {
     const tall = aspect < .9, k = tall ? Math.min(1.25, aspect / .46) : Math.min(1.08, aspect / 1.6);
@@ -95,8 +95,11 @@
 
   // ---- 狀態 ----
   let state = 'opening', t0 = 0, time = 0, hover = 0, hot = false;
-  const go = s => { state = s; t0 = time; enter.hidden = s !== 'home'; back.hidden = s !== 'menu' && s !== 'game'; nav.hidden = s !== 'menu'; };
+  const go = s => { state = s; t0 = time; enter.hidden = s !== 'home'; back.hidden = s !== 'menu' && (s !== 'game' || !!play); nav.hidden = s !== 'menu'; if (play) play.show(s === 'game', byKey); };
   let fx = null, game = null, byKey = false;
+  // 遊戲一「三打白骨精」有自己的場景；素材趁玩家還在首頁和選單時一點一點先準備好
+  const bones = new P.BoneGame(R, { glyphs: tex.glyphs, rope: tex.rope, calm, root: $('stage'), say: s => { $('said').textContent = s; }, quit: () => { if (state === 'game') go('leave'); } });
+  let play = null;
   const takeoff = () => { if (state === 'home') go('takeoff'); };
   enter.onclick = takeoff;
   // 選一個角色：先演特效，蓋滿畫面後換到該遊戲的頁面
@@ -104,7 +107,9 @@
     if (state !== 'menu') return;
     const who = legends[name] || meteor, text = GAMES[name]; byKey = keyboard;
     fx = new P.Effect(name, who, aspect, calm.matches); fx.tex = tex[fx.back] ||= dot(fx.back);
-    game = tex[text] ||= R.image(P.paintGameSign(text)); back.setAttribute('aria-label', text + '，回首頁'); if (who.poke) who.poke();
+    if (name === 'wukong') { play = bones; play.open(aspect); }
+    else { game = tex[text] ||= R.image(P.paintGameSign(text)); back.setAttribute('aria-label', text + '，回首頁'); }
+    if (who.poke) who.poke();
     go('cast');
   }
   back.onclick = e => {
@@ -168,6 +173,7 @@
     R.strokes(L.wipe, 3, { wipe }); R.finish(t < 0 ? 0 : fx.rush, fill);
   }
   function drawGame(wipe, fill, k = 1) { // k：特效散開的進度
+    if (play) return play.draw(time, () => { if (k < 1) drawFx(fx.cover + k * P.CLEAR, Math.max(k, .001)); R.strokes(L.wipe, 3, { wipe }); }, fill);
     R.begin(menuCam(), time, P.HIGH, P.DECK);
     R.strokes(L.high); R.strokes(L.deck, 1, { drift: time * .5 }); cuts.forEach((c, i) => drift(i));
     hang(game, Math.min(.93 * aspect, 1.12), .04, Math.pow(1 - k, 3) * .12);
@@ -183,6 +189,7 @@
     hover += ((hot && state === 'home' ? 1 : 0) - hover) * Math.min(1, dt * 9);
     if (['opening', 'home', 'takeoff', 'landing'].includes(state)) animals(dt, time);
     else { cast.forEach(l => l.update(dt)); meteor.update(dt); }
+    if (play) { if (state === 'game') play.update(dt); } else if (state !== 'opening' && state !== 'takeoff' && state !== 'cast') bones.prepare(aspect);
 
     if (state === 'opening') { const w = 1 - clamp(t / 1.6); drawHome(ground(), w, 0, fillOf(w)); if (w <= 0) go('home'); }
     else if (state === 'home') drawHome(ground(), 0, 0, 0);
@@ -202,11 +209,11 @@
     }
     else if (state === 'menu') drawMenu(0, 0, 0);
     else if (state === 'cast') { fx.act(t); drawMenu(0, 0, 0, t); if (t >= fx.cover + .15) { fx.reset(); arrange(); go('reveal'); } }
-    else if (state === 'reveal') { const k = clamp(t / P.CLEAR); drawGame(0, 0, k); if (k >= 1) { go('game'); if (byKey) back.focus(); } }
+    else if (state === 'reveal') { const k = clamp(t / P.CLEAR); drawGame(0, 0, k); if (k >= 1) { go('game'); if (byKey && !play) back.focus(); } }
     else if (state === 'game') drawGame(0, 0);
     else if (state === 'leave') {
-      const w = clamp(t / .8); game ? drawGame(w, fillOf(w)) : drawMenu(w, 0, fillOf(w));
-      if (w >= 1) { game = fx = null; back.setAttribute('aria-label', '施工中，點一下飛回草原'); go('landing'); }
+      const w = clamp(t / .8); game || play ? drawGame(w, fillOf(w)) : drawMenu(w, 0, fillOf(w));
+      if (w >= 1) { game = fx = play = null; back.setAttribute('aria-label', '施工中，點一下飛回草原'); go('landing'); }
     }
     else if (state === 'landing') {
       const k = clamp(t / (slow ? .9 : 2.4)), e = Math.pow(1 - k, 3), w = 1 - clamp(k / .5), cam = ground();

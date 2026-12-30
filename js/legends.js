@@ -225,7 +225,7 @@
 
   // 懸停在定點的角色
   P.Legend = class {
-    constructor(name, off) { this.sp = LEGENDS[name]; this.name = name; this.f = off; this.off = off; this.pop = 0; this.hop = 1; this.spin = 0; }
+    constructor(name, off) { this.sp = LEGENDS[name]; this.name = name; this.f = off; this.off = off; this.pop = 0; this.hop = 1; this.spin = 0; this.long = 1; this.lean = 0; }
     get count() { return this.sp.count; }
     update(dt) {
       this.pop = Math.max(0, this.pop - dt / 1.3); this.hop = Math.min(1, this.hop + dt / .7);
@@ -247,9 +247,12 @@
       for (const p of sp.built) {
         const pv = p.pivot || [0, 0];
         for (const q of p.strokes) {
-          let X = q.x - pv[0], Y = q.y - pv[1], an = q.ang;
+          let X = q.x - pv[0], Y = q.y - pv[1], an = q.ang, L = q.L;
+          if (p.staff && this.long !== 1) { Y *= this.long; L *= this.long; } // 如意金箍棒可以變長
           if (p.ang) { const a = p.ang(Math.hypot(X, Y), f, T) + (p.staff ? this.spin : 0), c = Math.cos(a), n = Math.sin(a), x0 = X; X = x0 * c - Y * n; Y = x0 * n + Y * c; an += a; }
-          at = put(buf, at, cx + (X + pv[0] - sp.mid[0]) * s * dir, cy + (Y + pv[1] - sp.mid[1]) * s, Z, q.L * s, q.W * s, dir > 0 ? an : Math.PI - an, q.tex, 0, q.seed, q.c);
+          X += pv[0] - sp.mid[0]; Y += pv[1] - sp.mid[1];
+          if (this.lean) { const c = Math.cos(this.lean), n = Math.sin(this.lean), x0 = X; X = x0 * c - Y * n; Y = x0 * n + Y * c; an += this.lean; }
+          at = put(buf, at, cx + X * s * dir, cy + Y * s, Z, L * s, q.W * s, dir > 0 ? an : Math.PI - an, q.tex, 0, q.seed, q.c);
         }
       }
       return at;

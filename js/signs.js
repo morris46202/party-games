@@ -35,14 +35,14 @@
   };
   // 顏料寫的字：刻痕陰影＋厚塗亮面
   const letter = (g, r, text, cx, cy, size, space) => {
-    const [c, q] = make(g.canvas.width, g.canvas.height), chars = [...text], step = size * space;
+    const [c, q] = make(g.canvas.width, g.canvas.height), chars = space ? [...text] : [text], step = size * (space || text.length * .8); // space 為 0：照字型本身的字寬排
     const put = (ctx, dx, dy) => chars.forEach((ch, i) => { const x = cx + (i - (chars.length - 1) / 2) * step + dx; ctx.fillText(ch, x, cy + dy); ctx.strokeText(ch, x, cy + dy); });
     for (const k of [g, q]) { k.font = `700 ${size}px ${FONT}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.lineJoin = 'round'; k.lineWidth = size * .004; }
     g.fillStyle = g.strokeStyle = '#2b1508'; g.globalAlpha = .9; put(g, size * .03, size * .038); g.globalAlpha = 1;
     q.fillStyle = q.strokeStyle = '#fbe9bf'; put(q, 0, 0);
     q.globalCompositeOperation = 'source-atop';
     const w = step * chars.length;
-    for (let i = 0; i < 90 * chars.length; i++) {
+    for (let i = 0; i < 90 * text.length; i++) {
       const x = cx + (r() - .5) * w, y = cy + (r() - .5) * size * 1.1, a = -.5 + (r() - .5) * .7, L = size * (.04 + r() * .09);
       q.strokeStyle = ['#fffbe8', '#f5d79a', '#eec27c', '#fff3d2'][r() * 4 | 0]; q.globalAlpha = .55; q.lineWidth = size * (.012 + r() * .02);
       q.beginPath(); q.moveTo(x - Math.cos(a) * L, y - Math.sin(a) * L); q.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); q.stroke();
@@ -104,6 +104,59 @@
     }
     return c;
   };
+  // ---- 三打白骨精 ----
+  // 通用木牌：幾排橫木板加上幾行字。lines：[文字, 中心 x, 中心 y, 字級, 字距]
+  P.paintPlate = (w, h, rows, lines, seed = 5) => {
+    const [c, g] = make(w, h), r = P.rng(seed), rh = (h - 16) / rows, n = Math.min(w, h) * .028 + 3;
+    for (let i = 0; i < rows; i++) plank(g, r, 6 + (i % 2) * w * .01, 8 + i * rh, w - 14 - (i % 3) * w * .008, rh - 3);
+    for (const x of [w * .05, w * .95]) for (let i = 0; i < rows; i++) nail(g, x, 8 + (i + .5) * rh, n);
+    for (const l of lines) letter(g, r, ...l);
+    return c;
+  };
+  const RULES = ['遊戲時間一共30秒，倒數到0遊戲結束。', '每輪會出現三個物品或是動物，其中一個會有與另外兩個不一樣的地方，找出來並點擊它。', '成功的話加時一秒並且加一分，失誤的話扣時間三秒。', '遊戲結束後會看到正確率以及得分。'];
+  P.RULES = RULES.join('');
+  P.paintRules = tall => { // 釘在木板上的紙，直式給手機、橫式給電腦
+    const [w, h, size, gap] = tall ? [1000, 1040, 58, 22] : [1800, 700, 62, 20], [c, g] = make(w, h), r = P.rng(71), n = tall ? 6 : 4, rh = (h - 12) / n;
+    for (let i = 0; i < n; i++) plank(g, r, 6 + (i % 2) * 10, 6 + i * rh, w - 20, rh - 3);
+    const m = 44, edge = []; for (const [x0, y0, x1, y1] of [[m, m, w - m, m], [w - m, m, w - m, h - m], [w - m, h - m, m, h - m], [m, h - m, m, m]]) for (let k = 0; k < 14; k++) edge.push([x0 + (x1 - x0) * k / 14 + (r() - .5) * 9, y0 + (y1 - y0) * k / 14 + (r() - .5) * 9]);
+    const paper = (dx, dy, col) => { g.fillStyle = col; g.beginPath(); edge.forEach(([x, y]) => g.lineTo(x + dx, y + dy)); g.closePath(); g.fill(); };
+    paper(9, 12, 'rgba(30,16,8,.6)'); paper(0, 0, '#f4e6c1'); g.save(); g.clip();
+    for (let i = 0; i < 700; i++) { const x = r() * w, y = r() * h, L = 30 + r() * 80; g.strokeStyle = ['#fff4d6', '#ecd9ab', '#f8ecca', '#e6d09c'][i & 3]; g.globalAlpha = .3; g.lineWidth = 6 + r() * 12; g.beginPath(); g.moveTo(x, y); g.lineTo(x + L, y + (r() - .5) * 14); g.stroke(); }
+    g.restore(); g.globalAlpha = 1;
+    for (const [x, y] of [[m + 26, m + 24], [w - m - 26, m + 24], [m + 26, h - m - 24], [w - m - 26, h - m - 24]]) nail(g, x, y, 12);
+    g.font = `700 ${size}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; const x0 = m + 92, max = w - m - 52, rows = [];
+    for (const t of RULES) { let s = '', first = true; for (const ch of t) { if (g.measureText(s + ch).width > max - x0 && !'，。'.includes(ch)) { rows.push([s, first]); first = false; s = ''; } s += ch; } rows.push([s, first]); }
+    const lh = size * 1.3, full = rows.length * lh + (RULES.length - 1) * gap; let y = (h - full) / 2 + lh / 2;
+    rows.forEach(([s, first], i) => { if (first && i) y += gap; if (first) { g.fillStyle = '#b3301f'; g.beginPath(); g.arc(x0 - 34, y, size * .16, 0, 7); g.fill(); } g.fillStyle = '#3a1f10'; g.fillText(s, x0, y); y += lh; });
+    return c;
+  };
+  // 畫面上的短字：數字、加減秒數、開打
+  P.paintLabel = (text, col = '#ffe9a8', rim = '#3a1a0c') => {
+    const [, q] = make(8, 8), font = `700 200px ${FONT}`; q.font = font; const w = Math.ceil(q.measureText(text).width) + 60, [c, g] = make(w, 270);
+    g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.strokeStyle = rim; g.lineWidth = 34; g.strokeText(text, w / 2, 140); g.fillStyle = g.strokeStyle = col; g.lineWidth = 6; g.strokeText(text, w / 2, 140); g.fillText(text, w / 2, 140);
+    const r = P.rng(9); g.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < w * .4; i++) { const x = r() * w, y = r() * 270; g.strokeStyle = i % 2 ? 'rgba(255,255,255,.22)' : 'rgba(90,30,0,.1)'; g.lineWidth = 4 + r() * 9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 34, y - 22); g.stroke(); }
+    return c;
+  };
+  P.paintAnger = () => { // 生氣的青筋
+    const [c, g] = make(256, 256); g.translate(128, 128); g.lineJoin = 'round';
+    for (const [w, col] of [[44, '#4d0a08'], [24, '#f0301f'], [7, '#ff9a80']]) { g.strokeStyle = col; g.lineWidth = w; for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2 + .12); g.beginPath(); g.moveTo(24, 92); g.quadraticCurveTo(24, 24, 92, 24); g.stroke(); g.restore(); } }
+    return c;
+  };
+  // 把木牌切成碎片：回傳每片的圖，以及它在牌子上的位置（-1～1）與大小
+  P.shatter = (cv, nx = 5, ny = 4) => {
+    const { width: w, height: h } = cv, r = P.rng(33), out = [], at = [];
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) at.push([w * clampEdge(i, nx, r), h * clampEdge(j, ny, r)]);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const p = [at[j * (nx + 1) + i], at[j * (nx + 1) + i + 1], at[(j + 1) * (nx + 1) + i + 1], at[(j + 1) * (nx + 1) + i]];
+      const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), pw = Math.max(...xs) - x0, ph = Math.max(...ys) - y0, [c, g] = make(Math.ceil(pw / 2), Math.ceil(ph / 2));
+      g.scale(.5, .5); g.translate(-x0, -y0); g.beginPath(); p.forEach(q => g.lineTo(...q)); g.closePath(); g.clip(); g.drawImage(cv, 0, 0);
+      out.push({ cv: c, x: (x0 + pw / 2) / w * 2 - 1, y: 1 - (y0 + ph / 2) / h * 2, w: pw / w, h: ph / h });
+    }
+    return out;
+  };
+  const clampEdge = (i, n, r) => i === 0 ? 0 : i === n ? 1 : (i + (r() - .5) * .6) / n;
   P.paintRope = () => {
     const [c, g] = make(64, 1024);
     for (let y = -20; y < 1044; y += 13) {
@@ -113,7 +166,7 @@
     return c;
   };
   P.fontReady = () => Promise.race([
-    document.fonts ? document.fonts.load(`700 80px ${FONT}`, '團康施工中點一下飛回草原遊戲二三四首頁' + KANA).catch(() => 0) : 0,
+    document.fonts ? document.fonts.load(`700 80px ${FONT}`, '團康施工中點一下飛回草原遊戲二三四首頁打白骨精教學開再玩得分時間正確率答對次秒0123456789+-%！：' + P.RULES + KANA).catch(() => 0) : 0,
     new Promise(r => setTimeout(r, 1800))
   ]);
 })();

@@ -17,6 +17,10 @@ html, body { height: 100%; overflow: hidden; background: #6f8f9a; }
 #games button { position: fixed; border: 0; background: none; color: transparent; font-size: 1px; border-radius: 16px; pointer-events: none; }
 #games button:focus-visible { outline: 3px solid #fff3d0; }
 
+/* 三打白骨精：告示牌與動物的點擊範圍 */
+#stage button { position: fixed; border: 0; padding: 0; background: none; color: transparent; font-size: 1px; border-radius: 12px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+#stage button:focus-visible { outline: 3px solid #fff3d0; }
+
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* 瀏覽器不支援 WebGL2 時的簡易版 */
