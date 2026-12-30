@@ -76,6 +76,34 @@
     letter(g, r, '點一下飛回草原', 1205, 762, 60, 1.08);
     return c;
   };
+  P.paintGameSign = text => {
+    const [c, g] = make(1500, 940), r = P.rng(80 + text.charCodeAt(2) % 40);
+    for (let i = 0; i < 5; i++) plank(g, r, 24 + (i % 2) * 16, 40 + i * 172, 1436 + (i % 3) * 8, 168);
+    for (const x of [70, 1330]) plank(g, r, x, 16, 100, 908, true); // 兩側的直木條
+    for (const x of [120, 1380]) for (let i = 0; i < 5; i++) nail(g, x, 124 + i * 172, 14);
+    letter(g, r, text, 750, 440, 360, 1.05);
+    letter(g, r, '回首頁', 1185, 812, 76, 1.08);
+    return c;
+  };
+  // 特效用的圖集，8×8 格：前 60 格是假名，最後 4 格是星星
+  const KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホ';
+  P.paintGlyphs = () => {
+    const [c, g] = make(1024, 1024), r = P.rng(12);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.font = `700 98px "LXGW WenKai TC","Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif`;
+    for (let i = 0; i < 64; i++) {
+      const x = i % 8 * 128 + 64, y = (i >> 3) * 128 + 64;
+      const draw = () => {
+        if (i < 60) { g.strokeText(KANA[i], x, y + 3); g.fillText(KANA[i], x, y + 3); return; }
+        g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5 + (i - 61) * .1, q = k % 2 ? 27 : 52; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.stroke(); g.fill();
+      };
+      g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineWidth = i < 60 ? 15 : 9; draw();
+      g.fillStyle = g.strokeStyle = '#fff'; g.lineWidth = i < 60 ? 4 : .1; draw();
+      g.globalCompositeOperation = 'source-atop'; // 筆毛的深淺
+      for (let k = 0; k < 26; k++) { g.strokeStyle = `rgba(0,0,0,${.05 + r() * .12})`; g.lineWidth = 2 + r() * 4; const px = x - 60 + r() * 120, py = y - 60 + r() * 120; g.beginPath(); g.moveTo(px, py); g.lineTo(px + 26, py - 14); g.stroke(); }
+      g.globalCompositeOperation = 'source-over';
+    }
+    return c;
+  };
   P.paintRope = () => {
     const [c, g] = make(64, 1024);
     for (let y = -20; y < 1044; y += 13) {
@@ -85,7 +113,7 @@
     return c;
   };
   P.fontReady = () => Promise.race([
-    document.fonts ? document.fonts.load(`700 80px ${FONT}`, '團康施工中點一下飛回草原').catch(() => 0) : 0,
+    document.fonts ? document.fonts.load(`700 80px ${FONT}`, '團康施工中點一下飛回草原遊戲二三四首頁' + KANA).catch(() => 0) : 0,
     new Promise(r => setTimeout(r, 1800))
   ]);
 })();

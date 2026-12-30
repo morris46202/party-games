@@ -13,6 +13,10 @@ html, body { height: 100%; overflow: hidden; background: #6f8f9a; }
 #enter:focus-visible { outline: 3px solid #fff3d0; outline-offset: 4px; }
 #back:focus-visible { outline: 3px solid #fff3d0; outline-offset: -8px; }
 
+/* 選單角色的鍵盤操作：滑鼠點擊由 #back 判斷點到誰 */
+#games button { position: fixed; border: 0; background: none; color: transparent; font-size: 1px; border-radius: 16px; pointer-events: none; }
+#games button:focus-visible { outline: 3px solid #fff3d0; }
+
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* 瀏覽器不支援 WebGL2 時的簡易版 */

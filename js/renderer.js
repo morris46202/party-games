@@ -17,9 +17,11 @@ layout(location=2) in vec4 shape;
 layout(location=3) in vec4 m;
 layout(location=4) in vec3 col;
 uniform int kind; uniform float px, drift, wipe;
-out vec2 uv; out vec4 tint;
+out vec2 uv; out vec4 tint; out float ink;
 void main(){
   uv=vec2(q.x*.5+.5,(q.y*.5+.5+m.y)/4.);
+  ink=kind==4?1.:0.;
+  if(kind==4) uv=(vec2(mod(m.y,8.),floor(m.y/8.))+vec2(q.x*.5+.5,.5-q.y*.5))/8.; // 字元與星星：8×8 的圖集
   float c=cos(m.x), s=sin(m.x); mat2 R=mat2(c,s,-s,c);
   if(kind==3){
     float on=smoothstep(m.z,m.z+.2,wipe);
@@ -42,12 +44,12 @@ void main(){
     c3*=mix(vec3(.7,.76,.88),vec3(1.05,1.03,.98),smoothstep(-1.1,.3,n));
   }
   gl_Position=toClip(v.xy+l,v.z);
-  tint=vec4(c3,smoothstep(.35,1.4,v.z)*(kind==2?1.-m.z:1.)); // 動物層的 m.z 是透明度（塵土用）
+  tint=vec4(c3,smoothstep(.35,1.4,v.z)*(kind==2||kind==4?1.-m.z:1.)); // 動物層的 m.z 是透明度（塵土用）
 }`;
   const strokeFS = `#version 300 es
 precision mediump float;
-uniform sampler2D tex; in vec2 uv; in vec4 tint; out vec4 o;
-void main(){ vec4 t=texture(tex,uv); float a=smoothstep(.12,.62,t.a)*tint.a; if(a<.01) discard; o=vec4(tint.rgb*(.8+.4*t.r),a); }`;
+uniform sampler2D tex; in vec2 uv; in vec4 tint; in float ink; out vec4 o;
+void main(){ vec4 t=texture(tex,uv); float a=smoothstep(.12,.62,t.a)*tint.a; if(a<.01) discard; o=vec4(tint.rgb*mix(.8+.4*t.r,.2+.85*t.r,ink),a); }`;
 
   const quadVS = `#version 300 es
 layout(location=0) in vec2 q; out vec2 uv; void main(){ uv=q*.5+.5; gl_Position=vec4(q,0,1); }`;
@@ -67,7 +69,7 @@ void main(){
 }`;
   const spriteFS = `#version 300 es
 precision mediump float;
-uniform sampler2D tex; uniform float gain; in vec2 uv; out vec4 o; void main(){ vec4 t=texture(tex,uv); o=vec4(t.rgb*gain,t.a); }`;
+uniform sampler2D tex; uniform float gain, fade; in vec2 uv; out vec4 o; void main(){ vec4 t=texture(tex,uv); o=vec4(t.rgb*gain,t.a)*fade; }`;
 
   const postFS = HEAD + `
 uniform sampler2D tex; uniform vec2 res; uniform float rush, fill; in vec2 uv; out vec4 o;
@@ -159,20 +161,20 @@ void main(){
       const gl = this.gl, from = o.from || 0, n = (o.to ?? layer.n) - from; if (n <= 0) return;
       const u = this.use('stroke'); gl.uniform1i(u.kind, kind); gl.uniform1f(u.px, 2 / this.h);
       gl.uniform1f(u.drift, o.drift || 0); gl.uniform1f(u.wipe, o.wipe || 0);
-      gl.bindTexture(gl.TEXTURE_2D, this.brush); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindTexture(gl.TEXTURE_2D, o.tex || this.brush); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindBuffer(gl.ARRAY_BUFFER, layer.b); const st = P.STRIDE * 4;
       [[1, 3, 0], [2, 4, 3], [3, 4, 7], [4, 3, 11]].forEach(([i, k, off]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, st, from * st + off * 4); gl.vertexAttribDivisor(i, 1); });
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
       for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
     }
-    dynamic(data, count) {
-      const gl = this.gl; if (!this.dyn) this.dyn = { b: gl.createBuffer(), n: 0 };
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.dyn.b); gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * P.STRIDE), gl.DYNAMIC_DRAW);
-      this.dyn.n = count; return this.dyn;
+    dynamic(data, count, slot = 'dyn') {
+      const gl = this.gl; const d = this[slot] ||= { b: gl.createBuffer(), n: 0 };
+      gl.bindBuffer(gl.ARRAY_BUFFER, d.b); gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * P.STRIDE), gl.DYNAMIC_DRAW);
+      d.n = count; return d;
     }
-    sprite(tex, at, size, rot = 0, pivot = [0, 0], gain = 1) {
+    sprite(tex, at, size, rot = 0, pivot = [0, 0], gain = 1, fade = 1) {
       const gl = this.gl, u = this.use('sprite'); gl.bindTexture(gl.TEXTURE_2D, tex); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.uniform3f(u.at, ...at); gl.uniform2f(u.size, ...size); gl.uniform2f(u.pivot, ...pivot); gl.uniform1f(u.rot, rot); gl.uniform1f(u.gain, gain);
+      gl.uniform3f(u.at, ...at); gl.uniform2f(u.size, ...size); gl.uniform2f(u.pivot, ...pivot); gl.uniform1f(u.rot, rot); gl.uniform1f(u.gain, gain); gl.uniform1f(u.fade, fade);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     finish(rush, fill) {

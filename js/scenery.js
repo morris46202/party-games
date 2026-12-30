@@ -108,6 +108,17 @@
     return out;
   };
 
+  // 選單天空裡的浮雲：遠近不同，流星會從雲縫間穿過
+  P.buildDrift = aspect => {
+    const r = P.rng(58), out = [], cuts = [], n = Math.round(4 + 2.4 * aspect);
+    for (let i = 0; i < n; i++) {
+      const z = 56 * Math.pow(18 / 56, i / (n - 1)), w = z * (.12 + r() * .06) * Math.min(1, .62 + aspect * .25), h = w * .5, range = aspect / P.FOCAL * z + w * 1.4, e = [.5, .16, .72, .3, .6, .06, .4, .8][i % 8] - .02;
+      cuts.push({ z, from: out.length });
+      puff(out, r, { x: (((i * .618 + .15) % 1) * 2 - 1) * range, y: e * z, z, w, h, range, density: 40, balls: balls(r, w, h), dark: hex('#93a6d3'), mid: hex('#e2dbe6'), light: hex('#fff8ea') });
+    }
+    return { out, cuts };
+  };
+
   // 傘狀的金合歡
   const acacia = (out, r, x, z, h) => {
     const bark = hex('#4a3524'), haze = smooth(30, 260, z), hz = hex('#b9ac7c');

@@ -16,10 +16,11 @@
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 
   await P.fontReady();
-  P.loadAnimals();
-  const tex = { sign: R.image(P.paintHomeSign()), work: R.image(P.paintWorkSign()), rope: R.image(P.paintRope()) };
+  P.loadAnimals(); P.loadLegends();
+  const tex = { sign: R.image(P.paintHomeSign()), work: R.image(P.paintWorkSign()), rope: R.image(P.paintRope()), glyphs: R.image(P.paintGlyphs()) };
+  const dot = c => { const e = document.createElement('canvas'); e.width = e.height = 1; const g = e.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 1, 1); return R.image(e); };
 
-  let aspect = 0, quality = 1, L = {}, landZ = [];
+  let aspect = 0, quality = 1, L = {}, landZ = [], cuts = [];
   function resize() {
     const w = innerWidth, h = innerHeight; if (!w || !h) return;
     const dpr = Math.min(devicePixelRatio || 1, 2), cap = Math.sqrt(2.3e6 / (w * h * dpr * dpr)), k = dpr * Math.min(1, cap) * quality;
@@ -31,6 +32,7 @@
       const set = (k, v) => { L[k] = R.layer(P.pack(v), L[k]); };
       set('land', land); set('sky', P.buildSky(a, P.SKY, 3)); set('mountain', P.buildMountain(a)); set('clouds', P.buildClouds(a));
       set('high', P.buildSky(a, P.HIGH, 8)); set('deck', P.buildDeck(a)); set('wipe', P.buildWipe(a));
+      const d = P.buildDrift(a); cuts = d.cuts; set('drift', d.out); arrange();
     }
     placeButton();
   }
@@ -42,8 +44,21 @@
     const w = hw * s / aspect * innerWidth, top = y(hh * 2 - .06), bottom = Math.min(innerHeight, y(0));
     Object.assign(enter.style, { left: (innerWidth - w) / 2 + 'px', width: w + 'px', top: top + 'px', height: bottom - top + 'px' });
   }
-  // 選單招牌：盡量填滿畫面
-  const workSize = () => { const hw = Math.min(.93 * aspect, 1.12) * MENU_Z / P.FOCAL; return [hw, hw * 940 / 1500]; };
+  // 選單：招牌掛在上方中間，角色圍在四周。座標 x 為 ±長寬比、y 為 ±1，s 是角色每單位的大小
+  const legends = { dragon: new P.Legend('dragon', 0), wukong: new P.Legend('wukong', .4), owl: new P.Legend('owl', .8) }, cast = Object.values(legends);
+  let meteor, board;
+  const GAMES = { wukong: '遊戲一', owl: '遊戲二', dragon: '遊戲三', meteor: '遊戲四' }, nav = $('games'), picks = [...nav.querySelectorAll('button')];
+  const frameOn = (b, x, y, w, h) => Object.assign(b.style, { left: ((x - w) / aspect + 1) / 2 * innerWidth + 'px', top: (1 - y - h) / 2 * innerHeight + 'px', width: w / aspect * innerWidth + 'px', height: h * innerHeight + 'px' });
+  function arrange() {
+    const tall = aspect < .9, k = tall ? Math.min(1.25, aspect / .46) : Math.min(1.08, aspect / 1.6);
+    board = tall ? { y: .7, w: .39 * k } : { y: .63, w: .37 * k };
+    legends.dragon.at = tall ? { x: -.001, y: .2, s: .135 * k, dir: 1 } : { x: -.99 * k, y: .3, s: .175 * k, dir: 1 };
+    legends.wukong.at = tall ? { x: .2 * k, y: -.45, s: .138 * k, dir: -1 } : { x: .98 * k, y: -.02, s: .31 * k, dir: -1 };
+    legends.owl.at = tall ? { x: -.235 * k, y: -.42, s: .098 * k, dir: 1 } : { x: .02, y: -.36, s: .19 * k, dir: 1 };
+    meteor = new P.Meteor(aspect);
+    for (const b of picks) if (legends[b.dataset.who]) { const { at, sp } = legends[b.dataset.who]; frameOn(b, at.x, at.y, sp.box[0] * at.s, sp.box[1] * at.s); }
+  }
+  const workSize = w => { const hw = w * MENU_Z / P.FOCAL; return [hw, hw * 940 / 1500]; };
 
   // ---- 動物出場 ----
   let flocks = [], nextFlock = 3.5, birdBag = [], herds = [], nextHerd = 1.5, bag = [], buf = new Float32Array(P.STRIDE * 16000);
@@ -80,15 +95,32 @@
 
   // ---- 狀態 ----
   let state = 'opening', t0 = 0, time = 0, hover = 0, hot = false;
-  const go = s => { state = s; t0 = time; enter.hidden = s !== 'home'; back.hidden = s !== 'menu'; };
+  const go = s => { state = s; t0 = time; enter.hidden = s !== 'home'; back.hidden = s !== 'menu' && s !== 'game'; nav.hidden = s !== 'menu'; };
+  let fx = null, game = null, byKey = false;
   const takeoff = () => { if (state === 'home') go('takeoff'); };
   enter.onclick = takeoff;
-  back.onclick = () => { if (state === 'menu') go('leave'); };
+  // 選一個角色：先演特效，蓋滿畫面後換到該遊戲的頁面
+  function launch(name, keyboard) {
+    if (state !== 'menu') return;
+    const who = legends[name] || meteor, text = GAMES[name]; byKey = keyboard;
+    fx = new P.Effect(name, who, aspect, calm.matches); fx.tex = tex[fx.back] ||= dot(fx.back);
+    game = tex[text] ||= R.image(P.paintGameSign(text)); back.setAttribute('aria-label', text + '，回首頁'); if (who.poke) who.poke();
+    go('cast');
+  }
+  back.onclick = e => {
+    if (state === 'menu' && e.detail) { // 滑鼠或手指：看點到誰；沒點到角色就回首頁
+      const x = (e.clientX / innerWidth * 2 - 1) * aspect, y = 1 - e.clientY / innerHeight * 2, star = meteor.hit(x, y, 24 / innerHeight), who = cast.find(l => l.hit(x, y));
+      if (star && (meteor.front || !who || !who.solid(meteor.x, meteor.y, time))) return launch('meteor');
+      if (who) return launch(who.name);
+    }
+    if (state === 'menu' || state === 'game') go('leave');
+  };
+  for (const b of picks) { b.onclick = () => launch(b.dataset.who, true); b.onfocus = () => { if (b.dataset.who === 'meteor') frameOn(b, meteor.x, meteor.y, .13, .13); }; }
   for (const [e, v] of [['pointerenter', 1], ['focus', 1], ['pointerleave', 0], ['blur', 0]]) enter.addEventListener(e, () => { hot = !!v; });
 
+  const room = n => { if (buf.length < n * P.STRIDE) buf = new Float32Array(n * P.STRIDE); };
   function drawHerd(h) {
-    if (buf.length < h.count * P.STRIDE) buf = new Float32Array(h.count * P.STRIDE);
-    h.write(buf, 0, time); R.strokes(R.dynamic(buf, h.count), 2);
+    room(h.count); h.write(buf, 0, time); R.strokes(R.dynamic(buf, h.count), 2);
   }
   function drawHome(cam, wipe, rush, fill) {
     R.begin(cam, time, P.SKY, P.LAND);
@@ -104,13 +136,42 @@
     R.strokes(L.land, 0, { from: to });
     R.strokes(L.wipe, 3, { wipe }); R.finish(rush, fill);
   }
-  function drawMenu(wipe, drop, fill) {
-    const cam = { x: 0, y: Math.sin(time * .5) * .08, z: 0, pitch: 0, roll: Math.sin(time * .37) * .008, shift: -.32 };
-    R.begin(cam, time, P.HIGH, P.DECK);
+  const menuCam = () => ({ x: 0, y: Math.sin(time * .5) * .08, z: 0, pitch: 0, roll: Math.sin(time * .37) * .008, shift: -.32 });
+  function hang(t, w, at, drop) { // 用兩條繩子吊著的招牌
+    const [hw, hh] = workSize(w), y = MENU_Z / P.FOCAL * (at + .32) + drop * 5, sw = Math.sin(time * .9) * .018 + drop * .12 * Math.sin(time * 5), pv = [0, 5];
+    for (const s of [-1, 1]) R.sprite(tex.rope, [s * hw * .8, y + hh * .9 + 3, MENU_Z], [.035, 3], sw, [-s * hw * .8, 5 - hh * .9 - 3]);
+    R.sprite(t, [0, y, MENU_Z], [hw, hh], sw, pv);
+  }
+  const drift = i => R.strokes(L.drift, 1, { drift: time * .35, from: cuts[i].from, to: cuts[i + 1]?.from });
+  function drawFx(t, k) {
+    const z = P.LEGEND_Z, u = z / P.FOCAL;
+    R.sprite(fx.tex, [0, .32 * u, z], [aspect * 1.3 * u, 1.4 * u], 0, [0, 0], 1, fx.back_(t, k));
+    room(fx.max); const n = fx.write(buf, t, k); if (n) R.strokes(R.dynamic(buf, n), fx.glyphs ? 4 : 2, fx.glyphs ? { tex: tex.glyphs } : {});
+  }
+  function drawMenu(wipe, drop, fill, t = -1) { // t：特效進行的秒數
+    R.begin(menuCam(), time, P.HIGH, P.DECK);
     R.strokes(L.high); R.strokes(L.deck, 1, { drift: time * .5 });
-    const [hw, hh] = workSize(), y = MENU_Z / P.FOCAL * .36 + drop * 5, sw = Math.sin(time * .9) * .018 + drop * .12 * Math.sin(time * 5), pv = [0, 5];
-    for (const s of [-1, 1]) R.sprite(tex.rope, [s * hw * .8, y + hh * .9 + 3, MENU_Z], [.07, 3], sw, [-s * hw * .8, 5 - hh * .9 - 3]);
-    R.sprite(tex.work, [0, y, MENU_Z], [hw, hh], sw, pv);
+    // 浮雲與角色由遠到近，流星和尾巴一段一段夾在中間
+    room(meteor.count);
+    const parts = meteor.write(buf, time, [...cuts.map(c => c.z), P.LEGEND_Z], Math.min(1, drop)), trail = R.dynamic(buf, meteor.count, 'trail');
+    const draw = l => { room(l.count); l.write(buf, 0, time, drop); R.strokes(R.dynamic(buf, l.count), 2); };
+    const star = t < 0 ? null : fx.who, lead = star && star.sp ? star : null, solo = star === meteor; // 正在表演的角色畫在招牌前面
+    let from = 0;
+    parts.forEach((n, i) => {
+      if (!solo) R.strokes(trail, 2, { from, to: from + n }); from += n;
+      if (i < cuts.length) drift(i); else if (i === cuts.length) cast.forEach(l => l !== lead && draw(l));
+    });
+    hang(tex.work, board.w, board.y, drop);
+    if (lead) draw(lead);
+    if (solo) R.strokes(trail, 2);
+    if (t >= 0) drawFx(t, 0);
+    R.strokes(L.wipe, 3, { wipe }); R.finish(t < 0 ? 0 : fx.rush, fill);
+  }
+  function drawGame(wipe, fill, k = 1) { // k：特效散開的進度
+    R.begin(menuCam(), time, P.HIGH, P.DECK);
+    R.strokes(L.high); R.strokes(L.deck, 1, { drift: time * .5 }); cuts.forEach((c, i) => drift(i));
+    hang(game, Math.min(.93 * aspect, 1.12), .04, Math.pow(1 - k, 3) * .12);
+    if (k < 1) drawFx(fx.cover + k * P.CLEAR, Math.max(k, .001));
     R.strokes(L.wipe, 3, { wipe }); R.finish(0, fill);
   }
 
@@ -120,7 +181,8 @@
     time += dt;
     const t = time - t0, slow = calm.matches;
     hover += ((hot && state === 'home' ? 1 : 0) - hover) * Math.min(1, dt * 9);
-    if (state !== 'menu' && state !== 'arrive' && state !== 'leave') animals(dt, time);
+    if (['opening', 'home', 'takeoff', 'landing'].includes(state)) animals(dt, time);
+    else { cast.forEach(l => l.update(dt)); meteor.update(dt); }
 
     if (state === 'opening') { const w = 1 - clamp(t / 1.6); drawHome(ground(), w, 0, fillOf(w)); if (w <= 0) go('home'); }
     else if (state === 'home') drawHome(ground(), 0, 0, 0);
@@ -139,7 +201,13 @@
       drawMenu(w, d, fillOf(w)); if (t > 1.4) go('menu');
     }
     else if (state === 'menu') drawMenu(0, 0, 0);
-    else if (state === 'leave') { const w = clamp(t / .8); drawMenu(w, 0, fillOf(w)); if (w >= 1) go('landing'); }
+    else if (state === 'cast') { fx.act(t); drawMenu(0, 0, 0, t); if (t >= fx.cover + .15) { fx.reset(); arrange(); go('reveal'); } }
+    else if (state === 'reveal') { const k = clamp(t / P.CLEAR); drawGame(0, 0, k); if (k >= 1) { go('game'); if (byKey) back.focus(); } }
+    else if (state === 'game') drawGame(0, 0);
+    else if (state === 'leave') {
+      const w = clamp(t / .8); game ? drawGame(w, fillOf(w)) : drawMenu(w, 0, fillOf(w));
+      if (w >= 1) { game = fx = null; back.setAttribute('aria-label', '施工中，點一下飛回草原'); go('landing'); }
+    }
     else if (state === 'landing') {
       const k = clamp(t / (slow ? .9 : 2.4)), e = Math.pow(1 - k, 3), w = 1 - clamp(k / .5), cam = ground();
       if (!slow) { cam.y += 20 * e; cam.z = -42 * e; cam.pitch = -.16 * e; cam.roll = -.08 * Math.sin(k * Math.PI) * (1 - k); }

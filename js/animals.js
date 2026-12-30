@@ -219,9 +219,8 @@
     }
   };
 
-  const RES = 230;
   function sample(sp, part, r) {
-    const S = RES / sp.h, W = Math.ceil((sp.x[1] - sp.x[0]) * S), H = RES + 12;
+    const RES = sp.res || 230, STEP = part.step || sp.step, S = RES / sp.h, W = Math.ceil((sp.x[1] - sp.x[0]) * S), H = RES + 12;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d', { willReadFrequently: true });
     g.setTransform(S, 0, 0, -S, -sp.x[0] * S, H - 6);
@@ -245,10 +244,12 @@
         out.push({ x: px / S + sp.x[0], y: (H - 6 - py) / S, L: (L + step * .25) / S, W: wid * step / S, ang, tex: r() * 4 | 0, seed: r(), c });
       }
     };
-    pass(sp.step * 1.5, 1.2, .72, .05);
-    pass(sp.step, 1.5, .5, .1);
+    pass(STEP * 1.5, 1.2, .72, .05);
+    pass(STEP, 1.5, .5, .1);
     return out;
   }
+
+  P.draw = { blob, tube, oval, shade, atop, sample }; // 選單角色也用同一套畫法
 
   P.loadAnimals = () => {
     const r = P.rng(99);

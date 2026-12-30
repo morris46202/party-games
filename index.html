@@ -10,7 +10,7 @@
 <!-- 只下載招牌用到的幾個字；抓不到時會改用系統的楷體 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&text=%E5%9C%98%E5%BA%B7%E6%96%BD%E5%B7%A5%E4%B8%AD%E9%BB%9E%E4%B8%80%E4%B8%8B%E9%A3%9B%E5%9B%9E%E8%8D%89%E5%8E%9F&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&text=%E5%9C%98%E5%BA%B7%E6%96%BD%E5%B7%A5%E4%B8%AD%E9%BB%9E%E4%B8%80%E4%B8%8B%E9%A3%9B%E5%9B%9E%E8%8D%89%E5%8E%9F%E9%81%8A%E6%88%B2%E4%BA%8C%E4%B8%89%E5%9B%9B%E9%A6%96%E9%A0%81%E3%81%82%E3%81%84%E3%81%86%E3%81%88%E3%81%8A%E3%81%8B%E3%81%8D%E3%81%8F%E3%81%91%E3%81%93%E3%81%95%E3%81%97%E3%81%99%E3%81%9B%E3%81%9D%E3%81%9F%E3%81%A1%E3%81%A4%E3%81%A6%E3%81%A8%E3%81%AA%E3%81%AB%E3%81%AC%E3%81%AD%E3%81%AE%E3%81%AF%E3%81%B2%E3%81%B5%E3%81%B8%E3%81%BB%E3%82%A2%E3%82%A4%E3%82%A6%E3%82%A8%E3%82%AA%E3%82%AB%E3%82%AD%E3%82%AF%E3%82%B1%E3%82%B3%E3%82%B5%E3%82%B7%E3%82%B9%E3%82%BB%E3%82%BD%E3%82%BF%E3%83%81%E3%83%84%E3%83%86%E3%83%88%E3%83%8A%E3%83%8B%E3%83%8C%E3%83%8D%E3%83%8E%E3%83%8F%E3%83%92%E3%83%95%E3%83%98%E3%83%9B&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,10 +19,18 @@
   <h1 class="sr-only">團康草原</h1>
   <button id="enter" type="button" hidden>團康</button>
   <button id="back" type="button" hidden aria-label="施工中，點一下飛回草原"><span>施工中</span></button>
+  <nav id="games" aria-label="選擇遊戲" hidden>
+    <button type="button" data-who="wukong">孫悟空：遊戲一</button>
+    <button type="button" data-who="owl">貓頭鷹：遊戲二</button>
+    <button type="button" data-who="dragon">飛龍：遊戲三</button>
+    <button type="button" data-who="meteor">流星：遊戲四</button>
+  </nav>
 </main>
 <script src="js/brush.js"></script>
 <script src="js/scenery.js"></script>
 <script src="js/animals.js"></script>
+<script src="js/legends.js"></script>
+<script src="js/effects.js"></script>
 <script src="js/signs.js"></script>
 <script src="js/renderer.js"></script>
 <script src="js/main.js"></script>
