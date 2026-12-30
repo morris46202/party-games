@@ -1,0 +1,26 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #6f8f9a; }
+#painting { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+
+/* 招牌是畫在 canvas 裡的，這兩顆透明按鈕疊在上面負責點擊與鍵盤操作 */
+#enter, #back {
+  position: fixed; border: 0; padding: 0; background: none; color: transparent;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+#enter { border-radius: 8px; }
+#back { inset: 0; width: 100%; height: 100%; }
+#enter:focus-visible { outline: 3px solid #fff3d0; outline-offset: 4px; }
+#back:focus-visible { outline: 3px solid #fff3d0; outline-offset: -8px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 瀏覽器不支援 WebGL2 時的簡易版 */
+.no-gl #painting { display: none; }
+.no-gl body, body.no-gl { background: linear-gradient(#2c64a8, #a9cfd0 40%, #f6dfae 55%, #b7a650 56%, #2c431f); }
+.no-gl #enter, .no-gl #back span {
+  position: fixed; left: 50%; bottom: 8%; transform: translateX(-50%);
+  padding: .4em 1em; border-radius: 6px; background: #8a5528; color: #fff0c9;
+  font: 700 clamp(40px, 10vw, 80px) "LXGW WenKai TC", "DFKai-SB", "Kaiti TC", serif; white-space: nowrap;
+}
+.no-gl #back span { bottom: 40%; }

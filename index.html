@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>團康草原</title>
+<meta name="description" content="一片油畫草原，走進去就是團康小遊戲。">
+<meta name="theme-color" content="#2f6ba6">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%235a9cc9'/><path d='M0 21q16-6 32 0v11H0z' fill='%238a8f3a'/><path d='M14 18h4v12h-4z' fill='%235b3517'/><rect x='5' y='9' width='22' height='12' rx='1.5' fill='%239a6330'/></svg>">
+<!-- 只下載招牌用到的幾個字；抓不到時會改用系統的楷體 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&text=%E5%9C%98%E5%BA%B7%E6%96%BD%E5%B7%A5%E4%B8%AD%E9%BB%9E%E4%B8%80%E4%B8%8B%E9%A3%9B%E5%9B%9E%E8%8D%89%E5%8E%9F&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="painting" aria-hidden="true"></canvas>
+<main>
+  <h1 class="sr-only">團康草原</h1>
+  <button id="enter" type="button" hidden>團康</button>
+  <button id="back" type="button" hidden aria-label="施工中，點一下飛回草原"><span>施工中</span></button>
+</main>
+<script src="js/brush.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/signs.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
