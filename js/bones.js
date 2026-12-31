@@ -60,7 +60,7 @@
         const f = tall ? Math.min(.21, A * .42) : .25; add('fight', T.fight, tall ? 0 : Math.min(A - .32, 1.3), tall ? -.79 : -.34, f, 'play', '開打');
         s = tall ? A * .2 : .2; y = tall ? -.52 : -.74; cx = tall ? 0 : -.3;
       } else if (this.mode === 'over') {
-        const l = this.last, cv = l.cv ||= P.paintPlate(1100, 900, 5, [['遊戲結束', 550, 175, 170, 1.08], [`得分 ${l.score}`, 550, 420, 180, 0], [`正確率 ${l.rate}%`, 550, 620, 128, 0], [`點了 ${l.total} 次，答對 ${l.right} 次`, 550, 775, 68, 0]], 68);
+        const l = this.last, cv = l.cv ||= P.paintPlate(1100, 900, 5, [['遊戲結束', 550, 190, 170, 1.08], [`得分 ${l.score}`, 550, 465, 190, 0], [`正確率 ${l.rate}%`, 550, 710, 136, 0]], 68);
         if (!l.tex) { l.tex = this.R.image(cv); l.tex.ar = cv.height / cv.width; }
         add('result', l.tex, 0, tall ? .25 : .24, Math.min(.84, A * .93)); add('again', T.again, 0, -.66, Math.min(.4, A * .6), 'play', '再玩一次');
       }

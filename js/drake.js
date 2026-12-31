@@ -58,29 +58,26 @@
     open(aspect) { while (!this.ready) this.todo.next(); if (!this.titled) { const T = this.tex; if (T.title) this.R.gl.deleteTexture(T.title); T.title = this.R.image(P.paintPlate(1500, 400, 2, [['勇者鬥惡龍', 750, 196, 220, 1.08]], 93)); T.title.ar = 400 / 1500; this.titled = true; } this.aspect = aspect; this.t = 0; this.setup(); this.at_ = null; this.stand(1); }
     layout(aspect) { this.aspect = aspect; this.paint(); }
     place() { if (this.boss && this.size !== innerWidth + 'x' + innerHeight) this.paint(); else super.place(); } // 視窗大小一變就重畫介面
-    setup() { Object.assign(this, { mode: 'setup', duel: null, play: null, ask: null, fx: [], pops: [], shake: 0, since: this.t, tip: this.tip || this.team[0] }); this.hits = 0; this.paint(); this.say(STORY.join('')); }
+    setup() { Object.assign(this, { mode: 'setup', duel: null, play: null, ask: null, fx: [], pops: [], shake: 0, since: this.t }); this.hits = 0; this.paint(); this.say(STORY.join('')); }
 
     // ---- 介面：整塊畫在一張圖上，有變化才重畫。長度以手機寬 375、電腦寬 1280 為準 ----
     zone() {
-      const W = innerWidth, H = innerHeight, tall = this.aspect < .9, set = this.mode === 'setup', u = tall ? Math.min(W / 375, H / 700) : Math.min(W / 1280, H / 720), h = (tall ? set ? 450 : 440 : set ? 392 : 292) * u;
+      const W = innerWidth, H = innerHeight, tall = this.aspect < .9, set = this.mode === 'setup', u = tall ? Math.min(W / 375, H / 700) : Math.min(W / 1280, H / 720), h = (tall ? set ? 388 : 440 : set ? 320 : 292) * u;
       return { W, H, tall, u, h, x: (W - (tall ? 375 : 1280) * u) / 2, top: -1 + 2 * h / H };
     }
     box(e) { const z = this.z; return { x: ((z.x + (e.x + e.w / 2) * z.u) / z.W * 2 - 1) * this.aspect, y: z.top - (e.y + e.h / 2) * z.u / z.H * 2, hw: e.w * z.u / z.W * this.aspect, hh: e.h * z.u / z.H }; }
     cards(area, n, make) { // 1～4 位排一列，5～8 位排兩列
-      const rows = n > 4 ? 2 : 1, cols = Math.ceil(n / rows), g = this.z.tall ? 6 : 8, w = Math.min((area.w - g * (cols - 1)) / cols, area.w * .34), h = Math.min((area.h - g * (rows - 1)) / rows, w * 1.5), left = area.x + (area.w - w * cols - g * (cols - 1)) / 2, top = area.y + (area.h - h * rows - g * (rows - 1)) / 2;
+      const rows = area.rows || (n > 4 ? 2 : 1), cols = Math.ceil(n / rows), g = this.z.tall ? 6 : 8, w = Math.min((area.w - g * (cols - 1)) / cols, area.max || area.w * .34), h = Math.min((area.h - g * (rows - 1)) / rows, w * 1.5), left = area.x + (area.w - w * cols - g * (cols - 1)) / 2, top = area.y + (area.h - h * rows - g * (rows - 1)) / 2;
       return Array.from({ length: n }, (_, i) => ({ kind: 'card', i, x: left + i % cols * (w + g), y: top + (i / cols | 0) * (h + g), w, h, ...make(i) }));
     }
     build() {
       const { tall } = this.z, D = this.duel, els = [], txt = (x, y, w, h, s, size, o = {}) => els.push({ kind: 'text', x, y, w, h, s, size, ...o });
       if (this.mode === 'setup') {
-        const n = this.team.length, [pa, co, ca, inf, go] = tall ? [[10, 0, 355, 112], [10, 118, 355, 48], [10, 172, 355, 154], [10, 332, 355, 60], [70, 398, 235, 46]] : [[20, 0, 620, 156], [660, 0, 600, 66], [20, 164, 620, 222], [660, 74, 600, 206], [760, 290, 400, 92]], j = P.JOBS[this.tip], b = tall ? 48 : 66;
+        const n = this.team.length, [pa, co, ca, go] = tall ? [[10, 0, 355, 112], [10, 118, 355, 48], [10, 172, 355, 154], [70, 334, 235, 48]] : [[20, 0, 620, 156], [660, 0, 600, 66], [20, 166, 1240, 146], [760, 76, 400, 80]], b = tall ? 48 : 66;
         els.push({ kind: 'slab', skin: 'paper', x: pa[0], y: pa[1], w: pa[2], h: pa[3] }); STORY.forEach((s, i) => txt(pa[0] + (tall ? 12 : 26), pa[1] + pa[3] * (i + .62) / 4.24, pa[2] - (tall ? 24 : 52), 0, s, tall ? 15.5 : 25, { left: true, col: i < 2 ? '#8c1f14' : '#3a1f10' }));
         txt(co[0], co[1] + co[3] / 2, co[2] * .42, 0, '勇者人數', tall ? 21 : 32, { mid: true, col: '#ffe9a8' });
         const mid = co[0] + co[2] * .7; els.push({ kind: 'btn', skin: n > 1 ? 'gold' : 'dim', x: mid - b * 1.9, y: co[1], w: b * 1.15, h: b, s: '－', size: tall ? 26 : 34, label: '減少一位勇者', act: () => this.crew(-1) }, { kind: 'btn', skin: n < P.DUEL_MAX ? 'gold' : 'dim', x: mid + b * .75, y: co[1], w: b * 1.15, h: b, s: '＋', size: tall ? 26 : 34, label: '增加一位勇者', act: () => this.crew(1) }); txt(mid - b * .6, co[1] + b / 2, b * 1.2, 0, String(n), tall ? 30 : 44, { mid: true, col: '#fff6dc' });
-        els.push(...this.cards({ x: ca[0], y: ca[1], w: ca[2], h: ca[3] }, n, i => ({ job: this.team[i], name: '玩家' + (i + 1), label: `玩家${i + 1}：${P.JOBS[this.team[i]].name}，點一下換職業`, act: () => { this.tip = this.team[i] = ORDER[(ORDER.indexOf(this.team[i]) + 1) % 3]; this.say('玩家' + (i + 1) + '：' + P.JOBS[this.tip].name); this.paint(); } })));
-        els.push({ kind: 'slab', skin: 'night', x: inf[0], y: inf[1], w: inf[2], h: inf[3] }); const px = tall ? 10 : 24, line = [`${j.name}　血量${j.hp}`, statLine(j).join('　')];
-        if (tall) [...line, j.skills.map(s => s.name).join('・')].forEach((s, i) => txt(inf[0] + px, inf[1] + 12 + i * 18, inf[2] - px * 2, 0, s, i ? 12.5 : 14, { left: true, col: i ? '#e8e4d8' : '#ffd77a' }));
-        else [...line, ...j.skills.map(s => `${s.name}：${s.note}`)].forEach((s, i) => txt(inf[0] + px, inf[1] + 24 + i * 32, inf[2] - px * 2, 0, s, i ? 19 : 25, { left: true, col: i ? i < 2 ? '#fff6dc' : '#d9d6cc' : '#ffd77a' }));
+        els.push(...this.cards({ x: ca[0], y: ca[1], w: ca[2], h: ca[3], ...(tall ? {} : { rows: 1, max: 190 }) }, n, i => ({ job: this.team[i], name: '玩家' + (i + 1), label: `玩家${i + 1}：${P.JOBS[this.team[i]].name}，點一下換職業`, act: () => { this.team[i] = ORDER[(ORDER.indexOf(this.team[i]) + 1) % 3]; this.say('玩家' + (i + 1) + '：' + P.JOBS[this.team[i]].name); this.paint(); } })));
         const ok = this.team.some(k => k !== 'bard'); els.push({ kind: 'btn', skin: ok ? 'gold' : 'dim', x: go[0], y: go[1], w: go[2], h: go[3], s: ok ? '開始戰鬥' : '至少需要一位劍士或法師', size: ok ? tall ? 25 : 44 : tall ? 17 : 28, label: ok ? '開始戰鬥' : '至少需要一位劍士或法師', act: () => ok && this.begin() });
         return els;
       }

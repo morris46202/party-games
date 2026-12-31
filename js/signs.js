@@ -70,24 +70,6 @@
     g.drawImage(a, 0, 0);
     return c;
   };
-  P.paintWorkSign = () => {
-    const [c, g] = make(1500, 940, true), r = P.rng(44);
-    for (let i = 0; i < 4; i++) plank(g, r, 20 + (i % 2) * 16, 120 + i * 176, 1440 + (i % 3) * 8, 172);
-    // 上下兩條黃黑警示帶
-    for (const y of [22, 818]) {
-      g.save(); g.beginPath(); g.moveTo(14, y + 4); g.lineTo(1486, y); g.lineTo(1480, y + 100); g.lineTo(20, y + 96); g.closePath(); g.fillStyle = '#eeb02c'; g.fill(); g.clip();
-      for (let x = -60; x < 1560; x += 150) { g.fillStyle = '#2a2220'; g.beginPath(); g.moveTo(x, y + 110); g.lineTo(x + 76, y + 110); g.lineTo(x + 150, y - 10); g.lineTo(x + 74, y - 10); g.fill(); }
-      for (let i = 0; i < 260; i++) {
-        const x = r() * 1500, yy = y + r() * 100, p = g.getImageData(Math.min(1499, x | 0), yy | 0, 1, 1).data, l = r() * 50 - 18;
-        g.strokeStyle = `rgba(${p[0] + l},${p[1] + l},${p[2] + l * .6},.7)`; g.lineWidth = 4 + r() * 8; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + 18 + r() * 20, yy - 26 - r() * 20); g.stroke();
-      }
-      g.restore();
-    }
-    [[90, 72], [1410, 72], [90, 868], [1410, 868]].forEach(p => nail(g, ...p, 17));
-    letter(g, r, '施工中', 750, 448, 430, 1.05);
-    letter(g, r, '點一下飛回草原', 1205, 762, 60, 1.08);
-    return c;
-  };
   P.paintGameSign = text => {
     const [c, g] = make(1500, 940), r = P.rng(80 + text.charCodeAt(2) % 40);
     for (let i = 0; i < 5; i++) plank(g, r, 24 + (i % 2) * 16, 40 + i * 172, 1436 + (i % 3) * 8, 168);
@@ -125,7 +107,7 @@
     for (const l of lines) letter(g, r, ...l);
     return c;
   };
-  const RULES = ['遊戲時間一共30秒，倒數到0遊戲結束。', '每輪會出現三個物品或是動物，其中一個會有與另外兩個不一樣的地方，找出來並點擊它。', '成功的話加時一秒並且加一分，失誤的話扣時間三秒。', '遊戲結束後會看到正確率以及得分。'];
+  const RULES = ['遊戲時間一共30秒，倒數到0遊戲結束。', '每輪會出現三個物品或是動物，其中一個會有與另外兩個不一樣的地方，找出來並點擊它。', '成功的話加時一秒並且加一分，失誤的話扣時間三秒。'];
   P.RULES = RULES.join('');
   P.paintRules = (tall, list = RULES) => { // 釘在木板上的紙，直式給手機、橫式給電腦
     const [w, h, size, gap] = tall ? [1000, 1040, 58, 22] : [1800, 700, 62, 20], [c, g] = make(w, h), r = P.rng(71), n = tall ? 6 : 4, rh = (h - 12) / n;
@@ -170,7 +152,7 @@
   };
   const clampEdge = (i, n, r) => i === 0 ? 0 : i === n ? 1 : (i + (r() - .5) * .6) / n;
   // ---- 詞語河流 ----
-  const INTRO = ['接下來會不斷有詞語漂流木漂流到中間，點擊漂流木後他會漂走，然後下一個漂流木會接著飄進來。', '大家可以把它當成海龜湯、大喜利、猜謎……等等，沒有其他特別限制。', '右上方有一顆石頭可以拿來計時一分鐘，時間到了他會用打水飄的方式跑到左下角，並且把當下的漂流木打碎。'];
+  const INTRO = ['接下來會不斷有詞語漂流木漂流到中間，點擊漂流木後他會漂走，然後下一個漂流木會接著飄進來。', '大家可以把它當成海龜湯、大喜利、猜謎……等等，沒有其他特別限制。', '右上方有一顆石頭可以拿來計時一分鐘。'];
   P.INTRO = INTRO;
   // 題庫用到一千多個字，分成幾包向 Google Fonts 要；要不到就用系統的楷體
   P.loadWordFont = () => {

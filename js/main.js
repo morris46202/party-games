@@ -17,7 +17,7 @@
 
   await P.fontReady();
   P.loadAnimals(); P.loadLegends();
-  const tex = { sign: R.image(P.paintHomeSign()), work: R.image(P.paintWorkSign()), rope: R.image(P.paintRope()), glyphs: R.image(P.paintGlyphs()) };
+  const tex = { sign: R.image(P.paintHomeSign()), rope: R.image(P.paintRope()), glyphs: R.image(P.paintGlyphs()) };
   const dot = c => { const e = document.createElement('canvas'); e.width = e.height = 1; const g = e.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 1, 1); return R.image(e); };
 
   let sun, aspect = 0, quality = 1, L = {}, landZ = [], cuts = [];
@@ -44,14 +44,13 @@
     const w = hw * s / aspect * innerWidth, top = y(hh * 2 - .06), bottom = Math.min(innerHeight, y(0));
     Object.assign(enter.style, { left: (innerWidth - w) / 2 + 'px', width: w + 'px', top: top + 'px', height: bottom - top + 'px' });
   }
-  // 選單：招牌掛在上方中間，角色圍在四周。座標 x 為 ±長寬比、y 為 ±1，s 是角色每單位的大小
+  // 選單：角色分散在畫面四周。座標 x 為 ±長寬比、y 為 ±1，s 是角色每單位的大小
   const legends = { dragon: new P.Legend('dragon', 0), wukong: new P.Legend('wukong', .4), owl: new P.Legend('owl', .8) }, cast = Object.values(legends);
-  let meteor, board;
+  let meteor;
   const GAMES = { wukong: '三打白骨精', owl: '詞語河流', dragon: '勇者鬥惡龍', meteor: '遊戲四' }, nav = $('games'), picks = [...nav.querySelectorAll('button')];
   const frameOn = (b, x, y, w, h) => Object.assign(b.style, { left: ((x - w) / aspect + 1) / 2 * innerWidth + 'px', top: (1 - y - h) / 2 * innerHeight + 'px', width: w / aspect * innerWidth + 'px', height: h * innerHeight + 'px' });
   function arrange() {
     const tall = aspect < .9, k = tall ? Math.min(1.25, aspect / .46) : Math.min(1.08, aspect / 1.6);
-    board = tall ? { y: .7, w: .39 * k } : { y: .63, w: .37 * k };
     legends.dragon.at = tall ? { x: -.001, y: .2, s: .135 * k, dir: 1 } : { x: -.99 * k, y: .3, s: .175 * k, dir: 1 };
     legends.wukong.at = tall ? { x: .2 * k, y: -.45, s: .138 * k, dir: -1 } : { x: .98 * k, y: -.02, s: .31 * k, dir: -1 };
     legends.owl.at = tall ? { x: -.235 * k, y: -.42, s: .098 * k, dir: 1 } : { x: .02, y: -.36, s: .19 * k, dir: 1 };
@@ -169,7 +168,6 @@
       if (!solo) R.strokes(trail, 2, { from, to: from + n }); from += n;
       if (i < cuts.length) drift(i); else if (i === cuts.length) cast.forEach(l => l !== lead && draw(l));
     });
-    hang(tex.work, board.w, board.y, drop);
     if (lead) draw(lead);
     if (solo) R.strokes(trail, 2);
     if (t >= 0) drawFx(t, 0);
@@ -216,7 +214,7 @@
     else if (state === 'game') drawGame(0, 0);
     else if (state === 'leave') {
       const w = clamp(t / .8); game || play ? drawGame(w, fillOf(w)) : drawMenu(w, 0, fillOf(w));
-      if (w >= 1) { game = fx = play = null; back.setAttribute('aria-label', '施工中，點一下飛回草原'); go('landing'); }
+      if (w >= 1) { game = fx = play = null; back.setAttribute('aria-label', '點一下飛回草原'); go('landing'); }
     }
     else if (state === 'landing') {
       const k = clamp(t / (slow ? .9 : 2.4)), e = Math.pow(1 - k, 3), w = 1 - clamp(k / .5), cam = ground();
