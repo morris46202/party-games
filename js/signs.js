@@ -1,8 +1,15 @@
 // 兩塊木牌：畫在 2D canvas 上，再當成貼圖放進場景
 (() => {
-  const FONT = '"LXGW WenKai TC","River0","River1","River2","River3","DFKai-SB","BiauKai","Kaiti TC","STKaiti",serif';
+  const FONT = '"LXGW WenKai TC","Duel","River0","River1","River2","River3","DFKai-SB","BiauKai","Kaiti TC","STKaiti",serif';
   const make = (w, h, read) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: !!read }); g.lineCap = 'round'; return [c, g]; };
   const WOOD = ['#5d3617', '#74451f', '#8f5a2a', '#a66d36', '#b98245', '#c9965a'];
+
+  P.FONT = FONT;
+  // 向 Google Fonts 只要用得到的字；要不到就用系統的楷體
+  P.loadFont = async (name, text) => { try {
+    const css = await (await fetch('https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&text=' + encodeURIComponent([...new Set(text)].sort().join('')))).text();
+    document.fonts.add(await new FontFace(name, css.match(/url\([^)]+\)/)[0], { weight: '700' }).load());
+  } catch (e) { console.warn(e); } };
 
   // 一塊木板：沿木紋一筆一筆疊
   const plank = (g, r, x, y, w, h, vertical) => {
@@ -55,7 +62,12 @@
     plank(g, r, 190, 40, 84, 830, true); plank(g, r, 750, 40, 84, 830, true);
     [[24, 96, 976], [44, 252, 950], [18, 408, 984]].forEach(([x, y, w]) => plank(g, r, x, y, w, 152));
     [172, 328, 484].forEach(y => { nail(g, 232, y, 11); nail(g, 792, y, 11); });
-    letter(g, r, '團康', 512, 332, 350, 1.12);
+    // 向前的箭頭：和招牌字一樣是刻痕陰影＋厚塗亮面
+    const [a, q] = make(1024, 860), arrow = k => { k.lineJoin = 'round'; k.lineWidth = 22; k.beginPath(); for (const p of [[510, 134], [696, 340], [574, 332], [570, 522], [456, 526], [450, 334], [328, 344]]) k.lineTo(...p); k.closePath(); k.fill(); k.stroke(); };
+    g.save(); g.translate(11, 14); g.fillStyle = g.strokeStyle = '#2b1508'; g.globalAlpha = .9; arrow(g); g.restore();
+    q.fillStyle = q.strokeStyle = '#fbe9bf'; arrow(q); q.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 260; i++) { const x = 310 + r() * 400, y = 115 + r() * 430, L = 14 + r() * 34; q.strokeStyle = ['#fffbe8', '#f5d79a', '#eec27c', '#fff3d2'][r() * 4 | 0]; q.globalAlpha = .55; q.lineWidth = 4 + r() * 8; q.beginPath(); q.moveTo(x + (r() - .5) * 14, y + L); q.lineTo(x + (r() - .5) * 14, y - L); q.stroke(); }
+    g.drawImage(a, 0, 0);
     return c;
   };
   P.paintWorkSign = () => {
@@ -163,10 +175,7 @@
   // 題庫用到一千多個字，分成幾包向 Google Fonts 要；要不到就用系統的楷體
   P.loadWordFont = () => {
     const chars = [...new Set(P.WORDS.join(''))].sort(), size = Math.ceil(chars.length / 4);
-    return Promise.all([0, 1, 2, 3].map(async i => {
-      const css = await (await fetch('https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&text=' + encodeURIComponent(chars.slice(i * size, (i + 1) * size).join('')))).text();
-      document.fonts.add(await new FontFace('River' + i, css.match(/url\([^)]+\)/)[0], { weight: '700' }).load());
-    })).catch(() => 0);
+    return Promise.all([0, 1, 2, 3].map(i => P.loadFont('River' + i, chars.slice(i * size, (i + 1) * size).join(''))));
   };
   // 漂流木：圓木的正面削平，寫上詞語
   const BARK = ['#2f2118', '#4a3424', '#654a33', '#80623f', '#9d8059', '#bba27a'];

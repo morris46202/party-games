@@ -221,7 +221,7 @@
     return at + P.STRIDE;
   };
 
-  P.put = put; P.LEGEND_Z = Z;
+  P.put = put; P.LEGEND_Z = Z; P.LEGENDS = LEGENDS;
 
   // 懸停在定點的角色
   P.Legend = class {

@@ -47,7 +47,7 @@
   // 選單：招牌掛在上方中間，角色圍在四周。座標 x 為 ±長寬比、y 為 ±1，s 是角色每單位的大小
   const legends = { dragon: new P.Legend('dragon', 0), wukong: new P.Legend('wukong', .4), owl: new P.Legend('owl', .8) }, cast = Object.values(legends);
   let meteor, board;
-  const GAMES = { wukong: '三打白骨精', owl: '詞語河流', dragon: '遊戲三', meteor: '遊戲四' }, nav = $('games'), picks = [...nav.querySelectorAll('button')];
+  const GAMES = { wukong: '三打白骨精', owl: '詞語河流', dragon: '勇者鬥惡龍', meteor: '遊戲四' }, nav = $('games'), picks = [...nav.querySelectorAll('button')];
   const frameOn = (b, x, y, w, h) => Object.assign(b.style, { left: ((x - w) / aspect + 1) / 2 * innerWidth + 'px', top: (1 - y - h) / 2 * innerHeight + 'px', width: w / aspect * innerWidth + 'px', height: h * innerHeight + 'px' });
   function arrange() {
     const tall = aspect < .9, k = tall ? Math.min(1.25, aspect / .46) : Math.min(1.08, aspect / 1.6);
@@ -97,9 +97,10 @@
   let state = 'opening', t0 = 0, time = 0, hover = 0, hot = false;
   const go = s => { state = s; t0 = time; enter.hidden = s !== 'home'; back.hidden = s !== 'menu' && (s !== 'game' || !!play); nav.hidden = s !== 'menu'; if (play) play.show(s === 'game', byKey); };
   let fx = null, game = null, byKey = false;
-  // 遊戲一、二有自己的場景；素材趁玩家還在首頁和選單時一點一點先準備好
+  // 遊戲一、二、三有自己的場景；素材趁玩家還在首頁和選單時一點一點先準備好
   const bones = new P.BoneGame(R, { glyphs: tex.glyphs, rope: tex.rope, calm, root: $('stage'), say: s => { $('said').textContent = s; }, quit: () => { if (state === 'game') go('leave'); } });
   const river = new P.RiverGame(R, { calm, root: $('stage'), say: bones.say, quit: bones.quit }); // 遊戲二「詞語河流」
+  const drake = new P.DrakeGame(R, { calm, root: $('stage'), say: bones.say, quit: bones.quit }), plays = { wukong: bones, owl: river, dragon: drake }; // 遊戲三「勇者鬥惡龍」
   let play = null;
   const takeoff = () => { if (state === 'home') go('takeoff'); };
   enter.onclick = takeoff;
@@ -108,7 +109,7 @@
     if (state !== 'menu') return;
     const who = legends[name] || meteor, text = GAMES[name]; byKey = keyboard;
     fx = new P.Effect(name, who, aspect, calm.matches); fx.tex = tex[fx.back] ||= dot(fx.back);
-    if (name === 'wukong' || name === 'owl') { play = name === 'owl' ? river : bones; play.open(aspect); }
+    if (plays[name]) { play = plays[name]; play.open(aspect); }
     else { game = tex[text] ||= R.image(P.paintGameSign(text)); back.setAttribute('aria-label', text + '，回首頁'); }
     if (who.poke) who.poke();
     go('cast');
@@ -191,7 +192,7 @@
     hover += ((hot && state === 'home' ? 1 : 0) - hover) * Math.min(1, dt * 9);
     if (['opening', 'home', 'takeoff', 'landing'].includes(state)) animals(dt, time);
     else { cast.forEach(l => l.update(dt)); meteor.update(dt); }
-    if (play) { if (state === 'game') play.update(dt); } else if (state !== 'opening' && state !== 'takeoff' && state !== 'cast') (bones.ready && !river.ready ? river : bones).prepare(aspect);
+    if (play) { if (state === 'game') play.update(dt); } else if (state !== 'opening' && state !== 'takeoff' && state !== 'cast') ([bones, river, drake].find(g => !g.ready) || bones).prepare(aspect);
 
     if (state === 'opening') { const w = 1 - clamp(t / 1.6); drawHome(ground(), w, 0, fillOf(w)); if (w <= 0) go('home'); }
     else if (state === 'home') drawHome(ground(), 0, 0, 0);
