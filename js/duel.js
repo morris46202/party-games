@@ -29,7 +29,7 @@
     constructor(jobs, rand = Math.random) {
       const n = jobs.length; this.rand = rand; this.round = 1; this.turn = 0; this.over = null; this.times = P.DRAGON_TIMES; this.done = 0; // done：惡龍這回合已經動作幾次
       this.heroes = jobs.map((job, i) => { const { hp, atk, mag, def, res, hit } = JOBS[job]; return { i, job, name: '玩家' + (i + 1), max: hp, hp, atk, mag, def, res, hit, courage: 0, grove: null, cool: 0, charge: null }; });
-      this.dragon = { name: '惡龍', max: 440 + 60 * n, hp: 440 + 60 * n, atk: 20 + 4 * n, mag: 30 + 4 * n, def: 10 + 3 * n, res: 20 + 2 * n, hit: 85 + 2 * n };
+      this.dragon = { name: '惡龍', max: 440 + 60 * n, hp: 440 + 60 * n, atk: 20 + 7 * n, mag: 30 + 6 * n, def: 10 + 3 * n, res: 20 + 2 * n, hit: 85 + 2 * n };
     }
     int(a, b) { return a + Math.floor(this.rand() * (b - a + 1)); }
     pick(list) { return list[Math.floor(this.rand() * list.length)]; }
