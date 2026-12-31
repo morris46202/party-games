@@ -9,6 +9,9 @@
 - `js/legends.js`：選單的飛龍、孫悟空、貓頭鷹與流星
 - `js/effects.js`：點擊角色後的四種轉場特效
 - `js/bones.js`：遊戲一「三打白骨精」的流程與規則（秒數、加減分、出手速度都在檔案最上面）
+- `js/river.js`：遊戲二「詞語河流」的河景、漂流木、魚、葉子與石頭計時（秒數在檔案最上面）
+- `js/words.js`：詞語河流的題庫，要增減題目改這裡
+- `js/stage.js`：各遊戲共用的貼圖、文字與按鈕
 - `js/zodiac.js`：十二生肖的八個部位、10% 換色、白骨精
 - `js/cave.js`：山洞背景與散落的骨頭
 - `js/signs.js`：木牌與上面的文字（新增用字時，`index.html` 的字型網址也要加上該字）
@@ -16,5 +19,7 @@
 - `js/main.js`：首頁 → 起飛 → 選單 → 降落 的流程
 
 字型：LXGW WenKai TC（SIL OFL），由 Google Fonts 載入。
+
+詞語河流的題庫：1202 個詞語選自國家教育研究院《TBCL華語文詞表2026修訂版》（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hant)，[下載頁](https://coct.naer.edu.tw/page.jsp?ID=41)），另有 182 個自行補充。
 
 線上版：https://morris46202.github.io/party-games/

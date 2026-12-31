@@ -10,9 +10,9 @@
   const back = k => 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2); // 彈出來的感覺
   const SMOKE = Array.from({ length: 64 }, (_, i) => { const r = P.rng(900 + i), a = r() * TAU, q = Math.sqrt(r()); return { x: Math.cos(a) * q, y: Math.sin(a) * q, s: .5 + r() * .6, a: r() * TAU, tex: r() * 4 | 0, seed: r(), c: jitter(hex(['#f6f1ff', '#d8cfe8', '#b7a9cf', '#fffaf0'][i & 3]), r, .05) }; }).sort((a, b) => b.s - a.s);
 
-  P.BoneGame = class {
+  P.BoneGame = class extends P.Stage {
     constructor(R, o) {
-      Object.assign(this, o); this.R = R; this.tex = {}; this.labels = {}; this.buf = new Float32Array(P.STRIDE * 12000); this.jobs = this.work();
+      super(R, o); this.title = '三打白骨精'; this.jobs = this.work();
       this.hero = null; this.mode = 'pick'; this.fx = []; this.floats = []; this.boards = []; this.animals = []; this.old = []; this.demons = []; this.beds = {};
       addEventListener('keydown', e => { const i = '123'.indexOf(e.key); if (this.on && i >= 0 && e.key.length === 1 && this.mode === 'play') this.press(i); });
     }
@@ -31,7 +31,6 @@
     }
     prepare(aspect) { if (!this.ready) this.jobs.next(); else this.bed(aspect); }
     bed(aspect) { const k = aspect.toFixed(2); if (this.beds.k !== k) { this.beds.k = k; this.beds.layer = this.R.layer(P.pack(P.buildCave(aspect)), this.beds.layer); } }
-    label(text, col) { const k = text + (col || ''); if (!this.labels[k]) { const cv = P.paintLabel(text, col); this.labels[k] = this.R.image(cv); this.labels[k].ar = cv.width / cv.height; } return this.labels[k]; }
 
     open(aspect) {
       while (!this.ready) this.jobs.next();
@@ -73,16 +72,8 @@
       const list = this.boards.filter(b => b.go).map(b => ({ label: b.label, box: b, act: e => this.hit(b, e.detail === 0) }));
       if (this.mode === 'play') this.spots.forEach((s, i) => list.push({ label: NAMES[i] + '的動物', box: { x: s.x, y: s.y + s.s * 1.45, hw: Math.min(s.s * 1.3, (this.spots[1].x - this.spots[0].x) / 2), hh: s.s * 1.6 }, down: () => this.press(i) }));
       list.push({ label: '回首頁', box: this.home, act: () => this.quit() });
-      this.root.replaceChildren(...list.map(o => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = o.label; b.box = o.box;
-        if (o.down) { b.onpointerdown = o.down; b.onclick = e => { if (e.detail === 0) o.down(); }; } else b.onclick = o.act; return b;
-      }));
-      this.place(); if (focus) this.root.firstChild.focus();
+      this.buttons(list, focus);
     }
-    place() {
-      for (const b of this.root.children) { const { x, y, hw, hh } = b.box; Object.assign(b.style, { left: ((x - hw) / this.aspect + 1) / 2 * innerWidth + 'px', top: (1 - y - hh) / 2 * innerHeight + 'px', width: hw / this.aspect * innerWidth + 'px', height: hh * innerHeight + 'px' }); }
-    }
-    show(on, keyboard) { this.on = on; this.root.hidden = !on; if (on && keyboard) this.root.firstChild.focus(); }
 
     // ---- 出手 ----
     hit(board, keyboard) { // 打碎告示牌
@@ -143,10 +134,6 @@
     }
 
     // ---- 畫面 ----
-    sprite(tex, x, y, hw, hh, rot = 0, gain = 1, fade = 1, pivot = [0, 0]) { const u = Z / P.FOCAL; this.R.sprite(tex, [x * u, (y - SHIFT) * u, Z], [hw * u, hh * u], rot, [pivot[0] * u, pivot[1] * u], gain, fade); }
-    text(label, x, y, h, rot = 0, fade = 1) { this.sprite(label, x, y, h * label.ar, h, rot, 1, fade); }
-    number(n, x, y, h, col) { const list = [...String(n)].map(c => this.label(c, col)), w = l => (l.ar * 270 - 60) / 270 * h; let at = x - list.reduce((s, l) => s + w(l), 0); for (const l of list) { this.text(l, at + w(l), y, h); at += w(l) * 2; } }
-    strokes(max, fill, kind = 2, o) { const need = max * P.STRIDE; if (this.buf.length < need) this.buf = new Float32Array(need); const n = fill(this.buf) / P.STRIDE; if (n) this.R.strokes(this.R.dynamic(this.buf, n), kind, o); }
     doll(d, o, t) { this.strokes(d.count, b => P.writeDoll(d, o, b, 0, t)); }
     hang(b, t) { // 用繩子吊著的牌子；換頁時掉下來，出手後其他牌子拉上去
       const S = this.smash; if (S && S.done && S.board === b) return;

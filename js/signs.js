@@ -1,6 +1,6 @@
 // 兩塊木牌：畫在 2D canvas 上，再當成貼圖放進場景
 (() => {
-  const FONT = '"LXGW WenKai TC","DFKai-SB","BiauKai","Kaiti TC","STKaiti",serif';
+  const FONT = '"LXGW WenKai TC","River0","River1","River2","River3","DFKai-SB","BiauKai","Kaiti TC","STKaiti",serif';
   const make = (w, h, read) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: !!read }); g.lineCap = 'round'; return [c, g]; };
   const WOOD = ['#5d3617', '#74451f', '#8f5a2a', '#a66d36', '#b98245', '#c9965a'];
 
@@ -115,7 +115,7 @@
   };
   const RULES = ['遊戲時間一共30秒，倒數到0遊戲結束。', '每輪會出現三個物品或是動物，其中一個會有與另外兩個不一樣的地方，找出來並點擊它。', '成功的話加時一秒並且加一分，失誤的話扣時間三秒。', '遊戲結束後會看到正確率以及得分。'];
   P.RULES = RULES.join('');
-  P.paintRules = tall => { // 釘在木板上的紙，直式給手機、橫式給電腦
+  P.paintRules = (tall, list = RULES) => { // 釘在木板上的紙，直式給手機、橫式給電腦
     const [w, h, size, gap] = tall ? [1000, 1040, 58, 22] : [1800, 700, 62, 20], [c, g] = make(w, h), r = P.rng(71), n = tall ? 6 : 4, rh = (h - 12) / n;
     for (let i = 0; i < n; i++) plank(g, r, 6 + (i % 2) * 10, 6 + i * rh, w - 20, rh - 3);
     const m = 44, edge = []; for (const [x0, y0, x1, y1] of [[m, m, w - m, m], [w - m, m, w - m, h - m], [w - m, h - m, m, h - m], [m, h - m, m, m]]) for (let k = 0; k < 14; k++) edge.push([x0 + (x1 - x0) * k / 14 + (r() - .5) * 9, y0 + (y1 - y0) * k / 14 + (r() - .5) * 9]);
@@ -125,8 +125,8 @@
     g.restore(); g.globalAlpha = 1;
     for (const [x, y] of [[m + 26, m + 24], [w - m - 26, m + 24], [m + 26, h - m - 24], [w - m - 26, h - m - 24]]) nail(g, x, y, 12);
     g.font = `700 ${size}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; const x0 = m + 92, max = w - m - 52, rows = [];
-    for (const t of RULES) { let s = '', first = true; for (const ch of t) { if (g.measureText(s + ch).width > max - x0 && !'，。'.includes(ch)) { rows.push([s, first]); first = false; s = ''; } s += ch; } rows.push([s, first]); }
-    const lh = size * 1.3, full = rows.length * lh + (RULES.length - 1) * gap; let y = (h - full) / 2 + lh / 2;
+    for (const t of list) { let s = '', first = true; for (const ch of t) { if (g.measureText(s + ch).width > max - x0 && !'，。、…'.includes(ch)) { rows.push([s, first]); first = false; s = ''; } s += ch; } rows.push([s, first]); }
+    const lh = size * 1.3, full = rows.length * lh + (list.length - 1) * gap; let y = (h - full) / 2 + lh / 2;
     rows.forEach(([s, first], i) => { if (first && i) y += gap; if (first) { g.fillStyle = '#b3301f'; g.beginPath(); g.arc(x0 - 34, y, size * .16, 0, 7); g.fill(); } g.fillStyle = '#3a1f10'; g.fillText(s, x0, y); y += lh; });
     return c;
   };
@@ -157,6 +157,55 @@
     return out;
   };
   const clampEdge = (i, n, r) => i === 0 ? 0 : i === n ? 1 : (i + (r() - .5) * .6) / n;
+  // ---- 詞語河流 ----
+  const INTRO = ['接下來會不斷有詞語漂流木漂流到中間，點擊漂流木後他會漂走，然後下一個漂流木會接著飄進來。', '大家可以把它當成海龜湯、大喜利、猜謎……等等，沒有其他特別限制。', '右上方有一顆石頭可以拿來計時一分鐘，時間到了他會用打水飄的方式跑到左下角，並且把當下的漂流木打碎。'];
+  P.INTRO = INTRO;
+  // 題庫用到一千多個字，分成幾包向 Google Fonts 要；要不到就用系統的楷體
+  P.loadWordFont = () => {
+    const chars = [...new Set(P.WORDS.join(''))].sort(), size = Math.ceil(chars.length / 4);
+    return Promise.all([0, 1, 2, 3].map(async i => {
+      const css = await (await fetch('https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&text=' + encodeURIComponent(chars.slice(i * size, (i + 1) * size).join('')))).text();
+      document.fonts.add(await new FontFace('River' + i, css.match(/url\([^)]+\)/)[0], { weight: '700' }).load());
+    })).catch(() => 0);
+  };
+  // 漂流木：圓木的正面削平，寫上詞語
+  const BARK = ['#2f2118', '#4a3424', '#654a33', '#80623f', '#9d8059', '#bba27a'];
+  const logs = {};
+  const bareLog = n => {
+    const w = 400 + n * 225, h = 420, [c, g] = make(w, h), r = P.rng(300 + n), y0 = 46, y1 = 376, mid = 211;
+    g.save(); for (const [x, y, a, L] of [[w * .2, 74, -2.2, 60], [w * .74, 70, -1.1, 54]]) { g.strokeStyle = BARK[1]; g.lineWidth = 34; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); g.strokeStyle = BARK[4]; g.lineWidth = 9; g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x - 6 + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); } g.restore();
+    g.save(); g.beginPath(); g.moveTo(70, y0 + 10); // 左端是折斷的，右端是鋸平的
+    for (let i = 1; i <= 12; i++) g.lineTo(70 + (w - 150) * i / 12, y0 + r() * 12);
+    g.lineTo(w - 80, y1); for (let i = 12; i >= 0; i--) g.lineTo(70 + (w - 150) * i / 12, y1 - r() * 12);
+    for (const [x, y] of [[22, 330], [58, 292], [10, 236], [52, 196], [24, 136], [64, 100]]) g.lineTo(x + r() * 8, y);
+    g.closePath(); g.fillStyle = BARK[1]; g.fill(); g.clip();
+    for (let i = 0; i < w * 1.5; i++) { // 樹皮：順著圓木的長向走筆，上亮下暗
+      const y = y0 + r() * (y1 - y0), x = r() * w, v = (y - y0) / (y1 - y0), L = 30 + r() * 110, k = 4.6 - v * 4.4 + (r() - .5) * 2.4;
+      g.strokeStyle = BARK[Math.max(0, Math.min(5, Math.round(k)))]; g.globalAlpha = .55 + r() * .4; g.lineWidth = 5 + r() * 12; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + L / 2, y + (r() - .5) * 16, x + L, y + (r() - .5) * 10); g.stroke();
+    }
+    g.globalAlpha = .8; for (let i = 0; i < 90; i++) { const x = r() < .5 ? 60 + r() * w * .24 : w * .7 + r() * w * .2, y = y0 + 4 + r() * r() * 70; g.strokeStyle = ['#55702f', '#7d9440', '#a3b255'][i % 3]; g.lineWidth = 6 + r() * 8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 12 + r() * 14, y + r() * 8); g.stroke(); } // 青苔
+    g.restore(); g.globalAlpha = 1;
+    plank(g, r, 122, 84, w - 268, 252); // 削平的正面
+    for (const [rx, ry, col] of [[62, 166, BARK[1]], [54, 153, '#d2ae78'], [43, 124, '#b88a52'], [38, 110, '#dcbd8a'], [27, 78, '#b88a52'], [22, 64, '#dfc392'], [11, 31, '#a87843']]) { g.fillStyle = col; g.beginPath(); g.ellipse(w - 76, mid, rx, ry, 0, 0, 7); g.fill(); }
+    g.save(); g.beginPath(); g.ellipse(w - 76, mid, 54, 153, 0, 0, 7); g.clip(); g.lineWidth = 5; for (let i = 0; i < 70; i++) { const a = r() * 7, q = .3 + r() * .65; g.strokeStyle = i % 2 ? 'rgba(255,240,205,.4)' : 'rgba(110,66,28,.3)'; g.beginPath(); g.moveTo(w - 76 + Math.cos(a) * 54 * q, mid + Math.sin(a) * 153 * q); g.lineTo(w - 76 + Math.cos(a + .2) * 54 * q, mid + Math.sin(a + .2) * 153 * q); g.stroke(); } g.restore();
+    return c;
+  };
+  P.paintLog = text => {
+    const n = [...text].length, base = logs[n] ||= bareLog(n), [c, g] = make(base.width, base.height); g.drawImage(base, 0, 0);
+    letter(g, P.rng(text.charCodeAt(0)), text, (base.width - 24) / 2, 208, 208, 1.06); return c;
+  };
+  P.paintStone = () => { // 扁平的鵝卵石
+    const [c, g] = make(520, 380), r = P.rng(77), edge = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * Math.PI * 2, q = 1 + .035 * Math.sin(a * 3 + 1) + .025 * Math.sin(a * 5); return [260 + Math.cos(a) * 238 * q, 190 + Math.sin(a) * 168 * q]; });
+    g.beginPath(); edge.forEach(p => g.lineTo(...p)); g.closePath(); g.fillStyle = '#6d7078'; g.fill(); g.clip();
+    for (let i = 0; i < 900; i++) { const a = r() * 7, q = Math.sqrt(r()), x = 260 + Math.cos(a) * 240 * q, y = 190 + Math.sin(a) * 170 * q, l = (260 - x) * .0011 + (190 - y) * .0034 + (r() - .5) * .5, L = 16 + r() * 34; g.strokeStyle = l > .42 ? '#d3d2ca' : l > .16 ? '#aeb0b0' : l > -.12 ? '#8b8f97' : l > -.38 ? '#686c79' : '#474b5b'; g.globalAlpha = .65; g.lineWidth = 7 + r() * 14; g.beginPath(); g.moveTo(x - L, y + (x - 260) * .03); g.quadraticCurveTo(x, y - 6, x + L, y + (x - 260) * .03 + 4); g.stroke(); }
+    g.globalAlpha = .5; for (let i = 0; i < 60; i++) { g.fillStyle = i % 2 ? '#3d4150' : '#eceadf'; g.beginPath(); g.arc(60 + r() * 400, 50 + r() * 280, 1.5 + r() * 4, 0, 7); g.fill(); }
+    return c;
+  };
+  P.paintReturn = () => { // 插在岸邊、畫著迴轉箭頭的小牌子
+    const [c, g] = make(300, 380), r = P.rng(88); plank(g, r, 126, 150, 48, 226, true); plank(g, r, 14, 18, 272, 112); plank(g, r, 20, 130, 264, 112); for (const x of [34, 266]) for (const y of [74, 186]) nail(g, x, y, 7);
+    const arrow = () => { g.beginPath(); g.arc(152, 132, 62, -2.5, 2.2); g.stroke(); g.beginPath(); g.moveTo(74, 60); g.lineTo(84, 124); g.lineTo(142, 100); g.closePath(); g.fill(); g.stroke(); };
+    g.lineJoin = 'round'; g.save(); g.translate(5, 7); g.fillStyle = g.strokeStyle = '#2b1508'; g.lineWidth = 24; arrow(); g.restore(); g.fillStyle = g.strokeStyle = '#fbe9bf'; g.lineWidth = 20; arrow(); return c;
+  };
   P.paintRope = () => {
     const [c, g] = make(64, 1024);
     for (let y = -20; y < 1044; y += 13) {
@@ -166,7 +215,7 @@
     return c;
   };
   P.fontReady = () => Promise.race([
-    document.fonts ? document.fonts.load(`700 80px ${FONT}`, '團康施工中點一下飛回草原遊戲二三四首頁打白骨精教學開再玩得分時間正確率答對次秒0123456789+-%！：' + P.RULES + KANA).catch(() => 0) : 0,
+    document.fonts ? document.fonts.load(`700 80px ${FONT}`, '團康施工中點一下飛回草原遊戲二三四首頁打白骨精教學開再玩得分時間正確率答對次秒0123456789+-%！：' + P.RULES + INTRO.join('') + '詞語河流始' + KANA).catch(() => 0) : 0,
     new Promise(r => setTimeout(r, 1800))
   ]);
 })();

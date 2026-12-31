@@ -26,7 +26,8 @@
   P.Sun = class {
     constructor(aspect) {
       const r = P.rng(88), tall = aspect < .9, D = 890, R = (tall ? .075 : .115) / P.FOCAL * D, list = this.list = [];
-      this.x = (tall ? .24 : .6 * aspect) / P.FOCAL * D; this.y = (tall ? .57 : .78) / P.FOCAL * D + P.EYE; this.z = D;
+      this.clouds = tall ? 650 : 250; // 雲從這個位置開始飄，一打開網頁時左上角才不會被遮住
+      this.x = (tall ? .17 - aspect : .28 - aspect) / P.FOCAL * D; this.y = (tall ? .92 : .82) / P.FOCAL * D + P.EYE; this.z = D;
       const add = (rad, a, L, W, turn, c, clear = 0) => list.push({ rad: rad * R, a, L: L * R, W: W * R, turn, tex: r() * 4 | 0, clear, seed: r(), c: jitter(c, r, .05) });
       for (let i = 0; i < 150; i++) { const q = Math.sqrt(r()); add(q * 2.3, r() * 6.283, .5, .17, 1.57, hex(q < .6 ? '#ffe9a0' : '#fbe0b0'), .6 + q * .3); }
       for (let i = 0; i < 16; i++) { // 光芒：根粗尾細，微微彎向同一邊
