@@ -114,7 +114,7 @@
     arrange() {
       const A = this.aspect, T = this.tex, tall = A < .9, f = tall ? .115 : .15;
       this.home = { x: A - f * .95, y: -.99 + f * T.home.ar * .92, hw: f * .72, hh: f * .72 * T.home.ar };
-      this.rest = tall ? { x: A - .16, y: .84, hw: .135 } : { x: A - .25, y: .8, hw: .2 }; this.rest.hh = this.rest.hw * T.stone.ar;
+      this.rest = tall ? { x: A - .16, y: .84, hw: .135 } : { x: A - .25, y: .8, hw: .2 }; this.rest.hh = this.rest.hw * T.stone.ar; this.rest.y -= P.corner * 2 / innerHeight;
       this.land = { x: -A + (tall ? .15 : .26), y: -.8 };
       for (const l of this.logs) this.fit(l);
       if (this.mode !== 'intro') return;
@@ -138,7 +138,7 @@
     word() { if (!this.bag.length) { this.bag = [...P.WORDS]; for (let i = this.bag.length; i > 1;) { const j = rand() * i-- | 0; [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } } return this.bag.pop(); }
     make() { const word = this.word(), cv = P.paintLog(word), tex = this.R.image(cv); return { word, cv, tex, ar: cv.height / cv.width, off: rand() * 9 }; }
     enter() {
-      const l = this.cur = this.spare || this.make(); this.spare = null; this.fit(l); l.at = this.t; this.route(l); l.x = -9; l.y = l.y1; this.logs.push(l); this.due = null; this.fresh = this.t + l.dur + .1; this.say(l.word);
+      const l = this.cur = this.spare || this.make(); this.spare = null; this.fit(l); l.at = this.t; this.route(l); l.x = -9; l.y = l.y1; this.logs.push(l); P.sfx('drift'); this.due = null; this.fresh = this.t + l.dur + .1; this.say(l.word);
       const b = this.root.children[0]; if (this.mode === 'play' && b) { b.textContent = `漂流木：${l.word}，換下一個`; Object.assign(b.box, { hw: Math.min(l.hw, this.aspect), hh: l.hh * .85 }); this.place(); }
     }
     route(l) { // 每根木頭自己的路線：從哪個高度進來、怎麼蛇行、停在哪裡、往哪裡漂走
@@ -147,44 +147,45 @@
     }
     push() { // 讓現在這根漂走
       const l = this.cur; if (!l || l.out || this.stone.mode === 'fly' || this.stone.mode === 'aim' || this.t < l.at + l.dur * .6) return;
-      l.out = this.t; l.from = l.x; l.y2 = l.y; l.a2 = l.a; this.cur = null; this.due = this.t + NEXT; this.ring(l.x - l.hw * .7, l.y - l.hh * .5, .16);
+      l.out = this.t; l.from = l.x; l.y2 = l.y; l.a2 = l.a; this.cur = null; this.due = this.t + NEXT; P.sfx('push'); this.ring(l.x - l.hw * .7, l.y - l.hh * .5, .16);
     }
     // ---- 石頭 ----
     pebble() {
       const s = this.stone; if (this.mode !== 'play') return;
-      if (s.mode === 'rest') { this.stone = { mode: 'run', at: this.t, end: performance.now() + LIMIT * 1000 }; this.say('開始計時一分鐘'); }
-      else if (s.mode === 'run') { this.stone = { mode: 'rest', at: this.t }; this.say('取消計時'); }
+      if (s.mode === 'rest') { this.stone = { mode: 'run', at: this.t, end: performance.now() + LIMIT * 1000 }; this.sec = LIMIT; P.sfx('stone'); this.say('開始計時一分鐘'); }
+      else if (s.mode === 'run') { this.stone = { mode: 'rest', at: this.t }; P.sfx('fail'); this.say('取消計時'); }
     }
     get left() { return this.stone.mode === 'run' ? Math.max(0, (this.stone.end - performance.now()) / 1000) : 0; }
     timer() {
       const s = this.stone, t = this.t;
-      if (s.mode === 'run' && this.left <= 0) { this.stone = { mode: 'aim', at: t }; this.say('時間到'); }
+      if (s.mode === 'run') { const n = Math.ceil(this.left); if (n < this.sec) { this.sec = n; if (n > 0 && n <= 10) P.sfx('tick'); } } // 最後十秒滴答
+      if (s.mode === 'run' && this.left <= 0) { this.stone = { mode: 'aim', at: t }; P.sfx('bell'); this.say('時間到'); }
       else if (s.mode === 'aim') { if (this.cur && t > this.cur.at + this.cur.dur) { // 等木頭漂到中間再出手
         const l = this.cur, A = this.aspect, R = this.rest; this.chips = P.shatter(l.cv, 6, 3).map(b => ({ ...b, tex: this.R.image(b.cv), cv: 0 }));
         this.stone = { mode: 'fly', at: t, hop: 0, pts: [[R.x, R.y], [mix(R.x, 0, .52), .34], [l.x + .04, l.y + .06], [this.land.x * .5, -.42], [this.land.x, this.land.y]] }; } }
       else if (s.mode === 'fly') {
         const e = t - s.at; let sum = 0, n = 0; while (n < 4 && e >= sum + HOPS[n]) sum += HOPS[n++];
-        while (s.hop < n) { const p = s.pts[++s.hop]; if (s.hop === 2) this.smash(); else if (s.hop < 4) { this.ring(p[0], p[1], .13); this.splash(p[0], p[1], .8); } }
+        while (s.hop < n) { const p = s.pts[++s.hop]; P.sfx(s.hop < 4 ? 'skip' : 'stone'); if (s.hop === 2) this.smash(); else if (s.hop < 4) { this.ring(p[0], p[1], .13); this.splash(p[0], p[1], .8); } }
         if (e >= FLY) this.stone = { mode: 'land', at: t };
       }
       else if (s.mode === 'land' && t > s.at + 1.6) this.stone = { mode: 'rest', at: t, pop: 1 };
     }
     smash() {
-      const l = this.cur, t = this.t; if (!l) return; this.logs = this.logs.filter(o => o !== l); this.drop([l.tex]); this.cur = null; this.due = t + 1.3; this.shake = 1;
+      const l = this.cur, t = this.t; if (!l) return; this.logs = this.logs.filter(o => o !== l); this.drop([l.tex]); this.cur = null; this.due = t + 1.3; this.shake = 1; P.sfx('shatter'); P.sfx('splash');
       for (const p of this.chips) { const d = Math.hypot(p.x, p.y) + .3, vy = p.y / d * .5 + .55 + rand() * .7, y = l.y + p.y * l.hh, fall = y - (l.y - .1 - rand() * .22), g = 1.7; this.bits.push({ ...p, x: l.x + p.x * l.hw, y, w: p.w * l.hw, h: p.h * l.hh, vx: p.x / d * (.45 + rand() * .6) - .2 + rand() * .2, vy, g, te: (vy + Math.sqrt(vy * vy + 4 * g * Math.max(0, fall))) / (2 * g), va: (rand() - .5) * 11, at: t }); }
       this.chips = null; this.fx.push({ kind: 'dust', x: l.x, y: l.y, s: l.hw * .8, at: t, life: .8, seed: rand() * 99 }); for (const k of [-.6, 0, .6]) { this.splash(l.x + k * l.hw, l.y - .05, 1.5); this.ring(l.x + k * l.hw, l.y - .08, .26); }
     }
     // ---- 魚、葉子 ----
-    leap() { const A = this.aspect, high = rand() < .5, dir = rand() < .6 ? 1 : -1, x = (rand() * 1.5 - .75) * A - dir * .1, y = high ? .3 + rand() * .1 : -.42 - rand() * .1, s = mix(.165, .115, smooth(-.5, .4, y)) * Math.min(1.1, .75 + A * .25); this.fishes.push({ kind: rand() * FISH.length | 0, x, y: y - s, base: y, s, dir, vx: dir * (.16 + rand() * .12), vy: 1.12 + rand() * .12, flip: 0, spin: 0 }); this.splash(x, y, .7); this.ring(x, y, .12); }
+    leap() { const A = this.aspect, high = rand() < .5, dir = rand() < .6 ? 1 : -1, x = (rand() * 1.5 - .75) * A - dir * .1, y = high ? .3 + rand() * .1 : -.42 - rand() * .1, s = mix(.165, .115, smooth(-.5, .4, y)) * Math.min(1.1, .75 + A * .25); this.fishes.push({ kind: rand() * FISH.length | 0, x, y: y - s, base: y, s, dir, vx: dir * (.16 + rand() * .12), vy: 1.12 + rand() * .12, flip: 0, spin: 0 }); P.sfx('plop'); this.splash(x, y, .7); this.ring(x, y, .12); }
     fishAt(x, y, pad) { return [...this.fishes].reverse().find(f => f.y > f.base - f.s * .5 && Math.hypot(x - f.x, y - f.y) < f.s * 1.15 + pad); }
     leafAt(x, y, pad) { return [...this.leaves].reverse().find(l => !l.sink && Math.hypot(x - l.x, (y - l.y) * 1.3) < l.s * 1.1 + pad); }
     tap(x, y, pad) {
-      const f = this.fishAt(x, y, pad); if (f) { if (!f.flip) { f.flip = .62; f.vy = Math.max(f.vy, .8); this.splash(f.x, f.y - f.s * .5, .4); } return; }
+      const f = this.fishAt(x, y, pad); if (f) { if (!f.flip) { f.flip = .62; f.vy = Math.max(f.vy, .8); P.sfx('flip'); this.splash(f.x, f.y - f.s * .5, .4); } return; }
       const n = this.leafAt(x, y, pad); if (this.mode !== 'play') { if (n) this.sink(n); return; }
       const l = this.cur, R = this.rest; if (l && Math.abs(x - l.x) < l.hw && Math.abs(y - l.y) < l.hh * .85) return this.push();
       if (n) return this.sink(n); if (Math.hypot((x - R.x) / R.hw, (y - R.y) / R.hh) < 1) this.pebble();
     }
-    sink(l) { l.sink = this.t; this.ring(l.x, l.y, l.s * 2); }
+    sink(l) { P.sfx('leaf'); l.sink = this.t; this.ring(l.x, l.y, l.s * 2); }
     ring(x, y, s) { this.fx.push({ kind: 'ring', x, y, s, at: this.t, life: 1.1, seed: rand() * 99 }); }
     splash(x, y, s) { this.fx.push({ kind: 'splash', x, y, s: s * .2, at: this.t, life: .6, seed: rand() * 99 }); }
 
@@ -203,7 +204,7 @@
       if ((this.nextFish -= dt) < 0) { if (this.fishes.length < 3) this.leap(); this.nextFish = 2.2 + rand() * 3.6; }
       for (const f of this.fishes) {
         f.vy -= 1.9 * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.flip) { f.flip = Math.max(0, f.flip - dt); f.spin = TAU * smooth(0, 1, 1 - f.flip / .62); if (!f.flip) f.spin = 0; }
-        if (f.vy < 0 && f.y < f.base && !f.wet) { f.wet = true; this.splash(f.x, f.base, 1); this.ring(f.x, f.base, .16); }
+        if (f.vy < 0 && f.y < f.base && !f.wet) { f.wet = true; P.sfx('plop'); this.splash(f.x, f.base, 1); this.ring(f.x, f.base, .16); }
       }
       this.fishes = this.fishes.filter(f => f.y > f.base - f.s * 1.6 || f.vy > 0);
       if ((this.nextLeaf -= dt) < 0) { this.nextLeaf = 1.8 + rand() * 2.6; const high = rand() < .5, y = high ? .34 + rand() * .1 : -.36 - rand() * .16; if (this.leaves.length < 7) this.leaves.push({ kind: rand() * LEAVES.length | 0, x: -A - .12, y0: y, y, s: high ? .062 : .085, v: (high ? .17 : .25) * (.85 + rand() * .3), a: rand() * TAU, va: (rand() - .5) * .9, off: rand() * 9 }); }

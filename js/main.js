@@ -87,14 +87,20 @@
     for (const h of byDepth().reverse()) { const m = h.hit(x, y, SHIFT, pad); if (m) return { h, m }; }
     return null;
   }
-  canvas.addEventListener('pointerdown', e => { const a = animalAt(e); if (a) a.h.scare(a.m); });
+  canvas.addEventListener('pointerdown', e => { const a = animalAt(e); if (a) { if (!a.h.scared) P.sfx(a.h.sp.sky ? 'flap' : { elephant: 'elephant', lion: 'lion', crane: 'flap' }[a.h.name] || 'gallop'); a.h.scare(a.m); } });
   canvas.addEventListener('pointermove', e => { const a = animalAt(e); canvas.style.cursor = a && !a.h.scared ? 'pointer' : ''; });
   const byDepth = () => [...flocks, ...herds].sort((a, b) => b.z - a.z);
   const landIndex = z => { let a = 0, b = landZ.length; while (a < b) { const m = (a + b) >> 1; landZ[m] > z ? a = m + 1 : b = m; } return a; };
 
   // ---- 狀態 ----
   let state = 'opening', t0 = 0, time = 0, hover = 0, hot = false;
-  const go = s => { state = s; t0 = time; enter.hidden = s !== 'home'; back.hidden = s !== 'menu' && (s !== 'game' || !!play); nav.hidden = s !== 'menu'; if (play) play.show(s === 'game', byKey); };
+  const go = s => { state = s; t0 = time; enter.hidden = s !== 'home'; back.hidden = s !== 'menu' && (s !== 'game' || !!play); nav.hidden = s !== 'menu'; if (play) play.show(s === 'game', byKey); score(s); };
+  // 每個頁面的配樂與環境聲
+  const score = s => {
+    if (s === 'opening' || s === 'home' || s === 'landing') P.music('home'); else if (s === 'arrive' || s === 'menu') P.music('menu', 'sky');
+    else if (s === 'reveal' && play) P.music(...{ [bones.title]: ['cave', 'cave'], [river.title]: ['river', 'river'], [drake.title]: ['battle', 'rain'] }[play.title]);
+    if (s === 'takeoff' || s === 'landing') P.sfx(s);
+  };
   let fx = null, game = null, byKey = false;
   // 遊戲一、二、三有自己的場景；素材趁玩家還在首頁和選單時一點一點先準備好
   const bones = new P.BoneGame(R, { glyphs: tex.glyphs, rope: tex.rope, calm, root: $('stage'), say: s => { $('said').textContent = s; }, quit: () => { if (state === 'game') go('leave'); } });
@@ -110,7 +116,7 @@
     fx = new P.Effect(name, who, aspect, calm.matches); fx.tex = tex[fx.back] ||= dot(fx.back);
     if (plays[name]) { play = plays[name]; play.open(aspect); }
     else { game = tex[text] ||= R.image(P.paintGameSign(text)); back.setAttribute('aria-label', text + '，回首頁'); }
-    if (who.poke) who.poke();
+    if (who.poke) who.poke(); P.sfx(name);
     go('cast');
   }
   back.onclick = e => {

@@ -115,7 +115,7 @@
         }
       }
       g.setTransform(1, 0, 0, 1, 0, 0); if (this.tex.panel) this.R.gl.deleteTexture(this.tex.panel); this.tex.panel = this.R.image(c);
-      const hw = (z.tall ? 23 : 34) * z.u / z.H * 2; this.home = { hw, hh: hw * this.tex.home.ar }; this.home.x = this.aspect - hw * 1.2; this.home.y = .985 - this.home.hh; this.hud();
+      const hw = (z.tall ? 23 : 34) * z.u / z.H * 2; this.home = { hw, hh: hw * this.tex.home.ar }; this.home.x = this.aspect - hw * 1.2; this.home.y = .985 - this.home.hh - P.corner * 2 / z.H; this.hud();
       this.buttons([...els.filter(e => e.act).map(e => ({ label: e.label, box: this.box(e), act: ev => { if (this.t < this.since + .2) return; this.kb = ev.detail === 0; e.act(); } })), { label: '回首頁', box: this.home, act: () => this.quit() }], this.on && this.kb && this.mode !== 'play');
     }
     marks(h) { return [h.charge ? h.charge === 'wave' ? '蓄力中' : '詠唱中' : '', h.courage ? '勇氣' + Math.min(2, h.courage) : '', h.grove ? (h.grove.kind === 'def' ? '物防×2' : '魔防×2') : ''].filter(Boolean).join(' '); }
@@ -130,7 +130,7 @@
     begin() { const D = this.duel = new P.Duel(this.team); for (const u of [...D.heroes, D.dragon]) u.seen = u.show = u.hp; this.turn(); }
     turn() { // 換下一個行動者
       const D = this.duel, h = D.hero; this.ask = null; this.play = null;
-      if (D.over) { this.mode = 'end'; this.since = this.t; this.msg = D.over === 'win' ? '惡龍被打倒了，人民終於得救了！' : '勇者全滅了……惡龍依然盤踞在這片土地'; this.say(this.msg); return this.paint(); }
+      if (D.over) { P.sfx(D.over); this.mode = 'end'; this.since = this.t; this.msg = D.over === 'win' ? '惡龍被打倒了，人民終於得救了！' : '勇者全滅了……惡龍依然盤踞在這片土地'; this.say(this.msg); return this.paint(); }
       if (!h) this.run(D.dragonAct()); else if (h.charge) this.run(D.act()); else this.choose();
     }
     choose() { const h = this.duel.hero; this.mode = 'choose'; this.since = this.t; this.msg = `第${this.duel.round}回合　輪到${h.name}（${P.JOBS[h.job].short}），選擇技能`; this.say(this.msg); this.paint(); }
@@ -144,7 +144,8 @@
     }
     spot(u) { if (u === this.duel.dragon) return { x: this.boss.at.x, y: this.boss.at.y + this.boss.at.s * .1, s: this.boss.at.s * 1.5 }; const e = this.els.find(e => e.h_ === u), b = this.box(e); return { ...b, s: b.hh }; }
     add(kind, o, life = .8, wait = 0) { this.fx.push({ kind, at: this.t + wait, life, seed: R() * 1e4 | 0, ...o }); }
-    cast(out) { // 出招當下的特效
+    cast(out) { // 出招當下的特效與音效
+      if (out.charging) P.sfx('charge'); else if (out.id === 'combo') out.events.forEach((e, i) => P.sfx('slash', .25 + i * .17)); else if (out.id === 'smash') P.sfx('slash', .3); else P.sfx({ blaze: 'fireball', mountain: 'rock', wave: 'wave' }[out.id] || (out.who === this.duel.dragon ? out.id : 'chime'));
       const D = this.duel.dragon, a = this.spot(out.who), b = this.spot(D), id = out.id, up = (cols, big = 1) => this.add('rise', { ...a, s: a.s * big, cols }, 1.2);
       if (out.who === D) {
         const m = this.boss.point(0, 2.85), hit = out.events.map(e => this.spot(e.to));
@@ -165,6 +166,7 @@
       else { const cols = { spring: ['#ffc0d8', '#ff8fb8', '#fff0f5'], summer: ['#ffd23c', '#ff9a2e', '#fff3a8'], autumn: ['#e0702a', '#f0b040', '#a8d860'], winter: ['#dff4ff', '#8fd0ff', '#ffffff'] }[id], to = out.events[0].to, s = this.spot(to); this.add('rise', { ...s, cols, petal: 1, fall: id === 'winter' }, 1.4); }
     }
     impact(e) { // 傷害、補血、數值變化落在對象身上
+      P.sfx(e.type === 'hit' ? e.to === this.duel.dragon ? 'hit' : 'hurt' : e.type === 'miss' ? e.to === this.duel.dragon || this.play.beast ? 'miss' : 'fail' : { up: 'buff', down: 'debuff', heal: 'heal' }[e.type]); if (e.type === 'hit' && !e.left && e.to !== this.duel.dragon) P.sfx('down', .15);
       const D = this.duel.dragon, p = this.spot(e.to), big = e.to === D, y = big ? p.y + p.s * .3 : p.y + p.hh * .2, x = big ? p.x + (R() - .5) * p.s * 1.3 : p.x, size = this.z.tall ? .042 : .06, pop = (s, col, k = 1) => this.pops.push({ s, col, x, y, h: size * k * (big ? 1.35 : 1), max: big ? this.aspect * .5 : p.hw * 1.25, at: this.t });
       if (e.type === 'hit') { e.to.seen = e.left; pop(String(e.n), big ? '#ffe9a8' : '#ff8a70', 1.15); this.shake = Math.max(this.shake, big ? .5 : .8); if (big) this.hits = 1; this.add('burst', { x, y: big ? p.y : p.y, s: big ? p.s * .7 : p.hh, cols: big ? ['#fff3d0', '#ffc53a', '#c9d2e8'].map(hex) : FIRE }, .5); }
       else if (e.type === 'miss') pop(big || this.play.beast ? '未命中' : '失敗', '#c8d0de', .8); else if (e.type === 'heal') { e.to.seen = e.left; pop('+' + e.n, '#9df5a8'); } else pop(e.text, e.type === 'up' ? '#a8f0ff' : '#d8a0ff', .72);

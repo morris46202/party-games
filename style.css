@@ -21,6 +21,22 @@ html, body { height: 100%; overflow: hidden; background: #6f8f9a; }
 #stage button { position: fixed; border: 0; padding: 0; background: none; color: transparent; font-size: 1px; border-radius: 12px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 #stage button:focus-visible { outline: 3px solid #fff3d0; }
 
+/* 聲音開關：木頭圓鈕，每一頁都在右側同一個位置 */
+#sound { opacity: .82; position: fixed; z-index: 2; right: 10px; top: max(21vh, 140px); width: 44px; height: 44px; padding: 7px; border: 2px solid #3d210e; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #b98245, #8f5a2a 60%, #6a3f1c); box-shadow: 0 2px 5px rgba(20, 10, 4, .5); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#sound svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fbe9bf; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#sound .horn { fill: #fbe9bf; }
+#sound .mute, #sound.off .on { display: none; }
+#sound.off .mute { display: inline; }
+#sound:focus-visible { outline: 3px solid #fff3d0; outline-offset: 3px; }
+
+/* 全螢幕：小小淡淡的，不搶畫面 */
+#full { position: fixed; z-index: 2; right: env(safe-area-inset-right, 0px); top: env(safe-area-inset-top, 0px); width: 40px; height: 38px; padding: 9px 10px; border: 0; background: none; opacity: .45; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#full svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .7)); }
+#full .back, #full.in .out { display: none; }
+#full.in .back { display: inline; }
+#full:active, #full:focus-visible { opacity: 1; }
+#tip { position: fixed; z-index: 3; left: 50%; top: 56px; width: min(320px, 86vw); transform: translateX(-50%); padding: 12px 16px; border-radius: 10px; background: rgba(30, 20, 12, .92); color: #fff3d0; font: 16px/1.5 "LXGW WenKai TC", "Noto Sans TC", sans-serif; }
+
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* 瀏覽器不支援 WebGL2 時的簡易版 */

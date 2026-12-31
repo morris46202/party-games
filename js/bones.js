@@ -43,13 +43,13 @@
       this.mode = mode; this.since = this.t; this.fx = []; this.floats = []; this.animals = []; this.old = []; this.demons = []; this.strike = this.smash = null; this.bag = []; this.shake = 0;
       this.time = TIME; this.score = this.right = this.total = this.round = 0; this.lock = false; this.wait = mode === 'learn' ? 1 : 0; this.auto = null; this.flash = 0;
       if (mode === 'over') { this.right = this.last.right; this.total = this.last.total; }
-      this.arrange(); this.ui(keyboard);
+      this.arrange(); this.ui(keyboard); this.beep = -1; if (mode === 'over') P.sfx('over');
       if (mode === 'learn') this.say(P.RULES); if (mode === 'over') this.say(`遊戲結束，得分 ${this.last.score}，正確率 ${this.last.rate}%`);
     }
     arrange() {
       const A = this.aspect, tall = A < .9, T = this.tex, B = this.boards = [], add = (key, tex, x, y, hw, go, label) => B.push({ key, tex, x, y, hw, hh: hw * tex.ar, go, label, from: this.mode });
       this.home = tall ? { x: A - .125, y: -.93, hw: .115 } : { x: A - .24, y: -.88, hw: .2 }; this.home.hh = this.home.hw * T.home.ar;
-      this.hud = tall ? { x: A * .5, y: .86, hw: A * .43 } : { x: A - .4, y: .82, hw: .34 }; this.hud.hh = this.hud.hw * T.time.ar;
+      this.hud = tall ? { x: A * .5, y: .86, hw: A * .43 } : { x: A - .4, y: .82, hw: .34 }; this.hud.hh = this.hud.hw * T.time.ar; this.hud.y -= P.corner * 2 / innerHeight;
       const gap = Math.min(.92, A * .64); let s = Math.min(.33, A * .235), y = tall ? -.5 : -.7, cx = 0;
       if (this.mode === 'pick') {
         add('title', T.title, 0, .66, Math.min(.9, A * .92)); const hw = Math.min(.44, A * .42), x = Math.min(.68, A * .47);
@@ -79,7 +79,7 @@
     hit(board, keyboard) { // 打碎告示牌
       if (this.smash) return; this.smash = { board, at: this.t, keyboard, done: false }; this.swing(board.x, board.y, Math.min(.27, this.aspect * .3), SMASH);
     }
-    swing(x, y, s, T) { const side = x > .01 ? -1 : 1; this.strike = { x, y, s, side, T, at: this.t }; } // side：從哪一邊來
+    swing(x, y, s, T) { P.sfx('swing'); const side = x > .01 ? -1 : 1; this.strike = { x, y, s, side, T, at: this.t }; } // side：從哪一邊來
     press(i) {
       const a = this.animals[i]; if (!a || this.lock || a.angry || this.t < this.live || this.time <= 0) return;
       const good = i === this.odd, y = a.y + a.s * 1.9; this.lock = true; this.total++; a.hit = this.t; this.swing(a.x, y, a.s * .8, FAST);
@@ -92,7 +92,7 @@
     deal() {
       if (!this.bag.length) { this.bag = [...P.ZODIAC].sort(() => rand() - .5); if (this.bag[11] === this.prev) this.bag.reverse(); }
       const doll = P.doll(this.prev = this.bag.pop()), part = pick(P.PARTS), colour = P.oddColour(doll, part, SHIFT_BY);
-      this.old = this.animals; this.odd = rand() * 3 | 0; this.round++; this.start = this.t; this.live = this.t + PUFF + .08; this.lock = false; this.verdict = null; this.auto = null;
+      P.sfx('poof'); this.old = this.animals; this.odd = rand() * 3 | 0; this.round++; this.start = this.t; this.live = this.t + PUFF + .08; this.lock = false; this.verdict = null; this.auto = null;
       this.animals = this.spots.map((s, i) => ({ ...s, doll, odd: i === this.odd ? part : null, colour, off: i * 1.3 }));
     }
 
@@ -100,14 +100,15 @@
       this.t += dt; const t = this.t, S = this.smash, V = this.verdict, A = this.aspect;
       this.hero.update(dt); this.shake = Math.max(0, this.shake - dt * 4); this.flash *= Math.exp(-dt * 4);
       if (S) {
-        if (!S.done && t > S.at + SMASH.hit) { S.done = true; this.shake = 1; this.burst(S.board); }
+        if (!S.done && t > S.at + SMASH.hit) { S.done = true; this.shake = 1; P.sfx('shatter'); this.burst(S.board); }
         if (t > S.at + SMASH.end) return this.set(S.board.go, S.keyboard);
       }
+      if (this.mode === 'play' && !S && t < this.since + 3.5) { const n = Math.floor(t - this.since); if (n !== this.beep) { this.beep = n; P.sfx(n < 3 ? 'count' : 'go'); } }
       if (this.mode === 'play' && !this.begun(t)) return;
       if ((this.mode === 'play' || this.mode === 'learn') && !S) {
         if (!this.round && t > this.since + this.wait) this.deal();
         if (this.mode === 'play') {
-          this.time = Math.max(0, this.time - dt);
+          const sec = Math.ceil(this.time); this.time = Math.max(0, this.time - dt); if (sec <= 5 && Math.ceil(this.time) < sec) P.sfx('tick'); // 最後五秒滴答
           if (this.time <= 0 && (!V || t > V.at + 1)) { const rate = this.total ? Math.round(this.right / this.total * 100) : 0; this.last = { score: this.score, right: this.right, total: this.total, rate }; return this.set('over', this.root.contains(document.activeElement) && document.activeElement.matches(':focus-visible')); }
         } else if (this.round && t > this.live && !this.lock) { // 教學的示範：自動點擊，每三題故意點錯一次
           if (!this.auto) { const wrong = this.round % 3 === 2 && !this.animals.some(a => a.angry); this.auto = { i: wrong ? (this.odd + 1) % 3 : this.odd, at: t + 1.5, from: t + .5 }; }
@@ -117,7 +118,7 @@
       if (V && !S) {
         const k = t - V.at, a = V.a;
         if (!V.done && k > FAST.hit) {
-          V.done = true; this.shake = .5; this.fx.push({ kind: 'stars', x: a.x, y: a.y + a.s * 2.2, s: a.s, at: t, life: .5, seed: rand() * 99 });
+          V.done = true; this.shake = .5; P.sfx('knock'); P.sfx(V.good ? 'good' : 'bad'); this.fx.push({ kind: 'stars', x: a.x, y: a.y + a.s * 2.2, s: a.s, at: t, life: .5, seed: rand() * 99 });
           if (V.good) { a.gone = true; this.fx.push({ kind: 'smoke', x: a.x, y: a.y + a.s * 1.4, s: a.s * 1.5, at: t, life: .24 }); this.demons.push({ x: a.x, y: a.y, s: a.s * .98, at: V.at, dir: a.x > .01 ? -1 : 1 }); } else a.angry = t;
         }
         if (!V.good && k > FAST.out + .1 && this.lock && this.time > 0) this.lock = false;

@@ -14,6 +14,9 @@
 - `js/duel.js`：遊戲三「勇者鬥惡龍」的規則：職業數值、技能、惡龍機率、傷害公式（要調整強弱改這裡）
 - `js/drake.js`：遊戲三的介面、出招演出與流程
 - `js/storm.js`：遊戲三的雷雨場景、雨、閃電與黑色飛龍
+- `js/sound.js`：全部音效（程式合成）、配樂切換、聲音開關
+- `audio/`：配樂
+- `js/screen.js`：手機右上角的全螢幕按鈕
 - `js/stage.js`：各遊戲共用的貼圖、文字與按鈕
 - `js/zodiac.js`：十二生肖的八個部位、10% 換色、白骨精
 - `js/cave.js`：山洞背景與散落的骨頭
@@ -24,5 +27,15 @@
 字型：LXGW WenKai TC（SIL OFL），由 Google Fonts 載入。
 
 詞語河流的題庫：1202 個詞語選自國家教育研究院《TBCL華語文詞表2026修訂版》（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hant)，[下載頁](https://coct.naer.edu.tw/page.jsp?ID=41)），另有 182 個自行補充。
+
+配樂都是 [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hant)（公眾領域），取自 OpenGameArt，調整過音量並轉成 96 kbps：
+
+| 檔案 | 用在 | 曲名 | 作者 |
+|---|---|---|---|
+| `home.mp3` | 首頁 | [Town Theme RPG](https://opengameart.org/content/town-theme-rpg) | cynicmusic（cynicmusic.com、pixelsphere.org） |
+| `menu.mp3` | 選單 | [The Field Of Dreams](https://opengameart.org/content/the-field-of-dreams) | pauliuw |
+| `cave.mp3` | 三打白骨精 | [Crystal Cave (song18)](https://opengameart.org/content/crystal-cave-song18) | cynicmusic（The Cynic Project、pixelsphere.org） |
+| `river.mp3` | 詞語河流 | [Peaceful Forest](https://opengameart.org/content/peaceful-forest) | Samza |
+| `battle.mp3` | 勇者鬥惡龍 | [Battle Theme A](https://opengameart.org/content/battle-theme-a) | cynicmusic（cynicmusic.com、pixelsphere.org） |
 
 線上版：https://morris46202.github.io/party-games/

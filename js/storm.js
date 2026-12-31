@@ -39,6 +39,7 @@
   P.Storm = class {
     constructor() { this.next = 2.5; this.bolt = null; this.flash = 0; this.drops = Array.from({ length: 420 }, (_, i) => { const r = P.rng(i + 700); return { x: r() * 2 - 1, u: r(), v: 1.5 + r() * 1.1, d: r(), tex: i & 3, seed: r() }; }); }
     strike(aspect) { // 折線往下長，偶爾分岔
+      P.sfx('thunder');
       const R = Math.random, segs = [], grow = (x, y, a, w, end) => { while (y > end && w > .0015) { const L = .05 + R() * .07, b = a + (R() - .5) * 1.1, x1 = x + Math.sin(b) * L, y1 = y - Math.cos(b) * L; segs.push([x, y, x1, y1, w]); if (R() < .24) grow(x1, y1, a + (R() < .5 ? -1 : 1) * (.5 + R() * .5), w * .5, y1 - .1 - R() * .25); x = x1; y = y1; w *= .97; } };
       grow((R() < .5 ? -1 : 1) * aspect * (.45 + R() * .5), 1.05, 0, .009, -.02); this.bolt = { segs, t: 0 };
     }

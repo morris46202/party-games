@@ -12,7 +12,7 @@
     buttons(list, focus) {
       this.root.replaceChildren(...list.map(o => {
         const b = document.createElement('button'); b.type = 'button'; b.textContent = o.label; b.box = o.box;
-        if (o.down) { b.onpointerdown = o.down; b.onclick = e => { if (e.detail === 0) o.down(); }; } else b.onclick = o.act; return b;
+        if (o.down) { b.onpointerdown = o.down; b.onclick = e => { if (e.detail === 0) o.down(); }; } else b.onclick = e => { P.sfx('tap'); o.act(e); }; return b;
       }));
       this.place(); if (focus) this.root.firstChild.focus();
     }
