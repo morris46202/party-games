@@ -63,7 +63,8 @@
     // ---- 介面：整塊畫在一張圖上，有變化才重畫。長度以手機寬 375、電腦寬 1280 為準 ----
     zone() {
       const W = innerWidth, H = innerHeight, tall = this.aspect < .9, set = this.mode === 'setup', u = tall ? Math.min(W / 375, H / 700) : Math.min(W / 1280, H / 720), h = (tall ? set ? 388 : 440 : set ? 320 : 292) * u;
-      return { W, H, tall, u, h, x: (W - (tall ? 375 : 1280) * u) / 2, top: -1 + 2 * h / H };
+      const x = (W - (tall ? 375 : 1280) * u) / 2, foot = x + (tall && set ? 70 : 0) * u < 56 ? 54 : 0; // 左下角的聲音按鈕會碰到介面時，底下留一條空位
+      return { W, H, tall, u, h, x, top: -1 + 2 * (h + foot) / H };
     }
     box(e) { const z = this.z; return { x: ((z.x + (e.x + e.w / 2) * z.u) / z.W * 2 - 1) * this.aspect, y: z.top - (e.y + e.h / 2) * z.u / z.H * 2, hw: e.w * z.u / z.W * this.aspect, hh: e.h * z.u / z.H }; }
     cards(area, n, make) { // 1～4 位排一列，5～8 位排兩列
@@ -228,7 +229,7 @@
       if (rain) this.strokes(420, b => S.writeRain(b, (calm ? time * .3 : time) * 1.15 + 4, A, rain));
       if (S.flash > .01) this.sprite(this.dot('#dfe6ff'), 0, 0, A * 1.1, 1.1, 0, 1, S.flash * .1 * soft);
       if (this.mode === 'setup') { const hw = z.tall ? Math.min(A * .62, .4) : Math.min(.5, A * .3), hh = hw * T.title.ar; this.sprite(T.title, z.tall ? -A * .1 : -A + hw + .05, .97 - hh, hw, hh); }
-      this.sprite(T.panel, 0, (z.top - 1) / 2, A, (z.top + 1) / 2);
+      this.sprite(T.panel, 0, z.top - z.h / z.H, A, z.h / z.H);
       if (D) { for (const e of this.els) if (e.bar && e.h_.show > .3) this.bar(this.box(e.bar), e.h_.show / e.h_.max, e.h_.seen < e.h_.max * .3 ? '#e8432e' : '#5fc24a'); const h = this.hudBox; this.sprite(T.hud, h.x, h.y, h.hw, h.hh); this.bar(this.hpBox, D.dragon.show / D.dragon.max, '#d8372a'); }
       const H = this.home; this.sprite(T.home, H.x, H.y, H.hw, H.hh); this.drawFx();
       for (const o of this.pops) { const k = (t - o.at) / 1.15, l = this.label(o.s, o.col), h = Math.min(o.h, o.max / l.ar), s = k < .16 ? .5 + 3.6 * k : 1.08 - .08 * smooth(.16, .3, k); this.text(l, o.x, o.y + .11 * smooth(0, 1, k), h * s, 0, 1 - smooth(.75, 1, k)); }

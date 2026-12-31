@@ -7,7 +7,7 @@
       { id: 'smash', name: '全力一擊', note: '造成150%物理傷害' },
       { id: 'courage', name: '勇氣', note: '下兩回合，物攻增加魔攻的50%' },
       { id: 'wave', name: '劍氣', note: '蓄力一回合，下回合打出100%物理＋100%魔法傷害' },
-      { id: 'combo', name: '十連擊', note: '命中率變成十分之一，連打十次100%物理傷害' }] },
+      { id: 'combo', name: '十連擊', note: '命中率變成五分之一，連打十次100%物理傷害' }] },
     mage: { name: '勇者-法師', short: '法師', hp: 90, atk: 30, mag: 50, def: 10, res: 40, hit: 100, skills: [
       { id: 'gale', name: '強風', note: '隨機增加自己的物攻或魔攻10點' },
       { id: 'grove', name: '謐林', note: '兩回合內，隨機讓物防或魔防變兩倍（冷卻5回合）' },
@@ -56,7 +56,7 @@
         case 'smash': strike(this.phys(this.atk(h) * 1.5, D)); break;
         case 'courage': h.courage = 3; up(h, '物攻提升'); break;
         case 'wave': case 'blaze': h.charge = skill.id; out.charging = true; break;
-        case 'combo': for (let i = 0; i < 10; i++) this.lands(h, .1) ? strike(this.phys(this.atk(h), D)) : miss(D); break;
+        case 'combo': for (let i = 0; i < 10; i++) this.lands(h, .2) ? strike(this.phys(this.atk(h), D)) : miss(D); break;
         case 'gale': if (this.rand() < .5) { h.atk += 10; up(h, '物攻+10'); } else { h.mag += 10; up(h, '魔攻+10'); } break;
         case 'grove': h.grove = { kind: this.rand() < .5 ? 'def' : 'res', left: 2 }; h.cool = 6; up(h, h.grove.kind === 'def' ? '物防兩倍' : '魔防兩倍'); break;
         case 'mountain': strike(this.phys(this.atk(h) * (.75 + this.rand() * .5), D)); break;

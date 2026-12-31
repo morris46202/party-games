@@ -21,8 +21,8 @@ html, body { height: 100%; overflow: hidden; background: #6f8f9a; }
 #stage button { position: fixed; border: 0; padding: 0; background: none; color: transparent; font-size: 1px; border-radius: 12px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 #stage button:focus-visible { outline: 3px solid #fff3d0; }
 
-/* 聲音開關：木頭圓鈕，每一頁都在右側同一個位置 */
-#sound { opacity: .82; position: fixed; z-index: 2; right: 10px; top: max(21vh, 140px); width: 44px; height: 44px; padding: 7px; border: 2px solid #3d210e; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #b98245, #8f5a2a 60%, #6a3f1c); box-shadow: 0 2px 5px rgba(20, 10, 4, .5); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* 聲音開關：木頭圓鈕，每一頁都在左下角 */
+#sound { opacity: .82; position: fixed; z-index: 2; left: calc(8px + env(safe-area-inset-left, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; padding: 7px; border: 2px solid #3d210e; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #b98245, #8f5a2a 60%, #6a3f1c); box-shadow: 0 2px 5px rgba(20, 10, 4, .5); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 #sound svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fbe9bf; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 #sound .horn { fill: #fbe9bf; }
 #sound .mute, #sound.off .on { display: none; }
